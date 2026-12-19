@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Painel | Delícia Doces</title>
+<link rel="icon" href="/public/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="container head">
+  <img src="/public/logo.png" alt="Delícia Doces">
+  <button class="btn btn-sec" id="sair" hidden style="padding:8px 14px">Sair</button>
+</div></header>
+
+<main class="pagina">
+  <form class="box" id="login" hidden>
+    <h1>Acesso da Jamile</h1>
+    <label class="campo" for="email">E-mail</label><input class="inp" id="email" type="email" required autocomplete="username">
+    <label class="campo" for="senha">Senha</label><input class="inp" id="senha" type="password" required autocomplete="current-password">
+    <div class="erro" id="errL"></div>
+    <button class="btn btn-full" style="margin-top:10px">Entrar</button>
+  </form>
+
+  <section id="app" hidden>
+    <h1>📋 Pedidos</h1>
+    <div class="filtros" id="filtros"></div>
+    <div id="lista"><p class="load">Carregando...</p></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const STATUS = ['Novo', 'Em preparo', 'Saiu para entrega', 'Pronto p/ retirada', 'Concluído', 'Cancelado'];
+let filtro = 'Ativos', pedidos = [];
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+
+async function carregar() {
+  const { data, error } = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).limit(200);
+  if (error) return toast('Erro ao carregar pedidos');
+  pedidos = data; render();
+}
+function render() {
+  $('filtros').innerHTML = ['Ativos', 'Todos', ...STATUS].map(f => `<button class="cat ${f === filtro ? 'ativo' : ''}" data-f="${f}">${f}</button>`).join('');
+  const lista = pedidos.filter(p => filtro === 'Todos' || (filtro === 'Ativos' ? !['Concluído', 'Cancelado'].includes(p.status) : p.status === filtro));
+  $('lista').innerHTML = lista.length ? lista.map(p => {
+    const c = p.cliente, tel = c.tel.replace(/\D/g, '');
+    return `<div class="ped ${p.status === 'Novo' ? 'Novo' : ''}">
+      <b>Pedido #${p.id}</b> <span class="meta">· ${new Date(p.criado_em).toLocaleString('pt-BR')}</span>
+      <ul>${p.itens.map(i => `<li><b>${i.qtd}x ${esc(i.nome)}</b> (${R(Math.round(i.unit * i.qtd * 100))})<br><small>${i.det.map(esc).join(' · ')}</small></li>`).join('')}</ul>
+      <p class="meta">👤 ${esc(c.nome)} · <a href="https://wa.me/55${tel}" target="_blank" rel="noopener" style="color:var(--rosa)">${esc(c.tel)}</a></p>
+      <p class="meta">${p.entrega === 'entrega' ? `🛵 ${esc(c.end)}, ${esc(c.bairro)}${c.ref ? ' (' + esc(c.ref) + ')' : ''}` : '🏠 Retirada'}</p>
+      <p class="meta">💳 ${esc(p.pagamento)}${p.troco ? ' · troco p/ ' + esc(p.troco) : ''} · <b class="preco">${R(p.total_cents)}</b></p>
+      <select class="inp" style="margin-top:8px" data-id="${p.id}" aria-label="Status">${STATUS.map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    </div>`;
+  }).join('') : '<p class="load">Nenhum pedido aqui.</p>';
+}
+
+$('filtros').addEventListener('click', e => { if (e.target.dataset.f) { filtro = e.target.dataset.f; render(); } });
+$('lista').addEventListener('change', async e => {
+  const id = e.target.dataset.id; if (!id) return;
+  const { error } = await sb.from('pedidos').update({ status: e.target.value }).eq('id', id);
+  if (error) return toast('Erro ao atualizar');
+  pedidos.find(p => p.id == id).status = e.target.value; render(); toast('Status atualizado');
+});
+
+function tempoReal() {
+  sb.channel('pedidos').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, ({ new: p }) => {
+    pedidos.unshift(p); render(); toast(`🔔 Novo pedido #${p.id}!`);
+    if (navigator.vibrate) navigator.vibrate(300);
+  }).subscribe();
+}
+
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  $('login').hidden = !!session; $('app').hidden = !session; $('sair').hidden = !session;
+  if (session) { carregar(); tempoReal(); }
+}
+$('login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('senha').value });
+  if (error) return $('errL').textContent = 'E-mail ou senha inválidos.';
+  iniciar();
+});
+$('sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+iniciar();
+</script>
+</body>
+</html>

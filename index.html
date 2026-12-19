@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delícia Doces | Bolos e Doces em Garanhuns</title>
+<meta name="description" content="Bolos, doces e salgados artesanais por Jamile Mendes. Peça online em Garanhuns - PE.">
+<link rel="icon" href="/public/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="index">
+<header><div class="container head">
+  <a href="/"><img src="/public/logo.png" alt="Delícia Doces"></a>
+  <div class="head-r"><span id="status" class="status"></span>
+    <a href="/carrinho" class="cart-ic" aria-label="Carrinho">🛒<span id="cCount"></span></a></div>
+</div></header>
+
+<main>
+  <section class="hero"><div class="container">
+    <h1>Delícia Doces</h1>
+    <p>Bolos, doces e salgados artesanais feitos com carinho pela chef Jamile Mendes, formada em Gastronomia e há mais de 4 anos adoçando Garanhuns.</p>
+    <div class="info"><span class="chip">🛵 Entrega ou retirada</span><span class="chip">🎂 Bolos por encomenda</span><span class="chip">📍 Boa Vista, Garanhuns</span></div>
+  </div></section>
+
+  <section class="container natal" id="natalSec" aria-labelledby="t-natal">
+    <div class="natal-box" id="natalBox">
+      <h2 id="t-natal">🎄 Cardápio de Natal</h2>
+      <p>Edição limitada! Garanta sua encomenda para a ceia.</p>
+      <div class="scroll" id="listaNatal"><p>Carregando...</p></div>
+    </div>
+  </section>
+
+  <div class="container">
+    <a href="/bolo" class="cta-bolo">
+      <img src="/public/imagens/bolo-personalizado.jpg" alt="" style="width:100%;height:100%;object-fit:cover;min-height:130px" onerror="this.style.display='none'">
+      <div><h3>🎂 Monte seu bolo personalizado</h3><p>Tamanho, massa, recheio e decoração, do seu jeito.</p><span class="lk">Começar agora →</span></div>
+    </a>
+
+    <input type="search" class="busca" id="busca" placeholder="🔍 Buscar no cardápio..." aria-label="Buscar produto">
+    <nav class="cats" id="cats" aria-label="Categorias"></nav>
+    <div id="cardapio"><p class="load">Carregando cardápio...</p></div>
+
+    <section class="sobre reveal">
+      <h2>Sobre a chef</h2>
+      <p>Olá! Sou a <b>Jamile Mendes</b>, formada em Gastronomia. Há mais de 4 anos transformo ingredientes selecionados em momentos especiais. Cada encomenda é feita à mão, com todo carinho.</p>
+      <p style="margin-top:12px">📍 Rua do Livramento, 55, Boa Vista, Garanhuns - PE, 55292-740<br>
+      📞 <a href="https://wa.me/5587981335589" target="_blank" rel="noopener">(87) 98133-5589</a></p>
+    </section>
+  </div>
+</main>
+
+<a class="barra" id="barra" href="/carrinho"><span><span class="badge" id="bQtd">0</span>Ver carrinho</span><span id="bTotal">R$ 0,00</span></a>
+<div class="toast" id="toast" role="status"></div>
+<script src="/script.js"></script>
+</body>
+</html>
