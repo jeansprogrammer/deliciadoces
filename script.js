@@ -4,7 +4,7 @@ const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = k => new URLSearchParams(location.search).get(k);
-const precoMin = p => Math.min(...p.grupos[0].ops.map(o => o.p));
+const precoMin = p => { const o = p.grupos?.[0]?.ops || []; return o.length ? Math.min(...o.map(x => +x.p || 0)) : 0; };
 const foto = (src, alt = '') => `<div class="ph"><img src="${esc(src || '')}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()"></div>`;
 
 /* ===== Carrinho (localStorage) ===== */
@@ -15,6 +15,8 @@ const Cart = {
   total: () => Cart.get().reduce((s, i) => s + i.unit * i.qtd, 0),
   qtd: () => Cart.get().reduce((s, i) => s + i.qtd, 0)
 };
+const MAX_QTD = 10;
+const qtdNoCarrinho = id => Cart.get().filter(i => i.id === id).reduce((s, i) => s + i.qtd, 0);
 
 /* ===== Dados do cliente (cookie) ===== */
 const Cliente = {
@@ -34,19 +36,25 @@ const Cliente = {
 };
 let rascunho = null; // guarda o que foi digitado ao trocar entrega/retirada
 
-/* ===== Dados da API (cache na sessão) ===== */
+/* ===== Dados da API (cache de 5 min na sessão) ===== */
+const SB = 'https://rwtncpmpqmjnpulgvrqu.supabase.co', SBK = 'sb_publishable_8MFfK01yehLPg8z0XJ3X3g_MrGZhjnJ';
 async function dados() {
-  const c = sessionStorage.getItem('dd_dados');
-  if (c) return JSON.parse(c);
+  const c = JSON.parse(sessionStorage.getItem('dd_dados') || 'null');
+  if (c?.t && Date.now() - c.t < 5 * 60e3) return c.d;
   const r = await fetch(API);
   if (!r.ok) throw new Error('API');
   const d = await r.json();
-  sessionStorage.setItem('dd_dados', JSON.stringify(d));
+  try {
+    const rc = await fetch(`${SB}/rest/v1/categorias?select=nome&order=ordem,id`, { headers: { apikey: SBK } });
+    if (rc.ok) { const cs = (await rc.json()).map(x => x.nome); if (cs.length) d.cfg.cats = cs; }
+  } catch { }
+  sessionStorage.setItem('dd_dados', JSON.stringify({ t: Date.now(), d }));
   return d;
 }
 
 /* ===== UI comum ===== */
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+
 /* ===== Voo até o carrinho ===== */
 function voar(el) {
   const alvo = document.querySelector('.cart-ic');
@@ -103,12 +111,11 @@ function renderCardapio() {
   let html = '';
   D.cfg.cats.forEach(c => {
     if (catAtiva !== 'Todos' && catAtiva !== c) return;
-    const itens = D.produtos.filter(p => p.cat === c && (p.nome + p.descricao).toLowerCase().includes(q));
+    const itens = D.produtos.filter(p => p.cat === c && (p.nome + (p.descricao || '')).toLowerCase().includes(q));
     if (itens.length) html += `<section class="secao"><h2>${c}</h2><div class="grid">${itens.map(card).join('')}</div></section>`;
   });
   $('cardapio').innerHTML = html || `<div class="estado"><div>🔍</div><h2>Nenhum produto encontrado</h2>
-  <p>Tente outro termo ou veja todas as categorias.</p>
-  <button class="btn btn-sec" onclick="$('busca').value='';filtrar('Todos')">Limpar busca</button></div>`;
+  <p>Tente outro termo ou veja todas as categorias.</p><button class="btn btn-sec" onclick="$('busca').value='';filtrar('Todos')">Limpar busca</button></div>`;
   $('cardapio').removeAttribute('aria-busy');
   observar();
 }
@@ -164,9 +171,15 @@ function calc() {
   $('add').textContent = ok ? `Adicionar • ${R(unit * qtd)}` : 'Escolha as opções';
   return unit;
 }
-function mudaQtd(d) { atual.qtd = Math.min(99, Math.max(1, atual.qtd + d)); $('q').textContent = atual.qtd; calc(); }
+function mudaQtd(d) {
+  const livre = Math.max(1, MAX_QTD - qtdNoCarrinho(atual.p.id)), n = atual.qtd + d;
+  if (n > livre) toast(`Limite de ${MAX_QTD} unidades por produto`);
+  atual.qtd = Math.min(livre, Math.max(1, n)); $('q').textContent = atual.qtd; calc();
+}
 function addProduto() {
   const { p, sel, qtd } = atual, obs = $('obs').value.trim();
+  const ja = qtdNoCarrinho(p.id);
+  if (ja + qtd > MAX_QTD) return toast(`Você já tem ${ja} no carrinho. Limite: ${MAX_QTD} por produto.`);
   const det = p.grupos.map((g, i) => sel[i] !== undefined ? `${g.t}: ${g.ops[sel[i]].n}` : null).filter(Boolean);
   if (obs) det.push('Obs: ' + obs);
   $('add').disabled = true;
@@ -177,7 +190,6 @@ function addProduto() {
   });
 }
 
-/* ===== MONTADOR DE BOLO ===== */
 /* ===== MONTADOR DE BOLO ===== */
 let bolo;
 const IMG_BOLO = '/imagens/bolo-personalizado.jpg';
@@ -295,6 +307,7 @@ function avancaBolo() {
   if (s.k === 'data') {
     if (!bolo.data || !bolo.hora) return err('Informe data e horário.');
     if (bolo.data < $('data').min) return err(`Mínimo de ${D.cfg.antecedencia} dias de antecedência.`);
+    if (Cart.get().filter(i => i.bolo).length >= MAX_QTD) return err(`Limite de ${MAX_QTD} bolos por pedido.`);
     const o = k => D.bolo.find(x => x.k === k).ops, sl = bolo.sel;
     Cart.add({
       bolo: { tamanho: sl.tamanho, massa: sl.massa, recheio: sl.recheio, cobertura: sl.cobertura, tema: bolo.tema, msg: bolo.msg, data: bolo.data, hora: bolo.hora },
@@ -307,7 +320,6 @@ function avancaBolo() {
       toast('Bolo adicionado! 🎂');
       setTimeout(() => location.href = '/carrinho', 600);
     });
-
   }
   bolo.passo++; renderBolo(); scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -349,7 +361,7 @@ function renderCarrinho() {
     <label class="campo" for="cBairro">Bairro *</label><input class="inp" id="cBairro" value="${esc(d.bairro)}">
     <label class="campo" for="cRef">Ponto de referência</label><input class="inp" id="cRef" value="${esc(d.ref)}">` : ''}
     <label class="campo" for="cPag">Pagamento *</label>
-        <select id="cPag" onchange="$('trocoBox').hidden=this.value!=='Dinheiro'">
+    <select id="cPag" onchange="$('trocoBox').hidden=this.value!=='Dinheiro'">
       <option value="">Selecione</option>
       ${PAGS.map(p => `<option ${d.pagamento === p ? 'selected' : ''}>${p}</option>`).join('')}
     </select>
