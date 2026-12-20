@@ -206,12 +206,35 @@ function neve() {
     box.appendChild(f);
   }
 }
+
+let hi = 0;
+function heroVida() {
+  const foto = $('heroFoto'), bg = $('heroBg'); if (!foto || !bg) return;
+  const fotos = [...new Set(D.produtos.map(capa).filter(Boolean))].sort(() => Math.random() - .5).slice(0, 5);
+  if (fotos.length) {
+    const html = alt => fotos.map((u, i) => `<img class="sl${i ? '' : ' on'}" src="${esc(u)}" alt="${i ? '' : alt}" ${i ? 'loading="lazy"' : ''} onerror="this.remove()">`).join('');
+    foto.innerHTML = html('Bolos e doces artesanais da Delícia Doces');
+    bg.innerHTML = html('');
+  }
+  if (!RM.matches) addEventListener('scroll', () => {
+    if (scrollY < 900) bg.style.transform = `translateY(${scrollY * .2}px) scale(1.15)`;
+  }, { passive: true });
+}
+function girarHero() {
+  if (document.hidden || scrollY > 900) return;
+  hi++;
+  ['heroFoto', 'heroBg'].forEach(id => {
+    const s = [...$(id).querySelectorAll('.sl')]; if (s.length < 2) return;
+    s.forEach((x, k) => x.classList.toggle('on', k === hi % s.length));
+  });
+}
+
 async function pgIndex() {
-  D = await dados(); status(D.cfg);
+  D = await dados(); status(D.cfg); heroVida();
   const natal = D.produtos.filter(p => p.cat === 'Natal');
   if (natal.length) { $('listaNatal').innerHTML = natal.map(card).join(''); neve(); } else $('natalSec').remove();
   $('busca').addEventListener('input', renderCardapio);
-  setInterval(girar, 3000);
+  setInterval(girar, 3000); setInterval(girarHero, 4500);
   renderCats(); renderCardapio();
 }
 

@@ -365,3 +365,66 @@ label.campo{display:block;font-size:var(--fs-sm);font-weight:500;margin:calc(var
 .mid .acs{position:absolute;left:0;right:0;bottom:0;display:flex;background:rgba(35,26,38,.7)}
 .mid .acs button{flex:1;min-height:32px;background:none;color:#fff;font-size:1rem}
 .mid .acs button:disabled{opacity:.3;cursor:default}
+
+/* ===== Index com mais vida ===== */
+body[data-page="index"]{
+  background:
+    radial-gradient(900px 500px at 100% 30%,rgba(201,53,143,.08),transparent 60%),
+    radial-gradient(800px 500px at 0% 65%,rgba(94,18,120,.07),transparent 60%),
+    var(--bg)}
+body[data-page="index"] .cats{background:rgba(250,248,249,.85);backdrop-filter:blur(10px)}
+
+/* Hero: fundo desfocado + imagem ao lado */
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:calc(var(--s)*6) 0 calc(var(--s)*12)}
+.hero-bg{position:absolute;inset:-40px;z-index:-3;filter:blur(26px) saturate(1.3);transform:scale(1.15);will-change:transform}
+.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.hero-bg img.on{opacity:.55}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:linear-gradient(110deg,rgba(42,31,46,.93) 0%,rgba(42,31,46,.72) 55%,rgba(94,18,120,.55) 100%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(420px 420px at 85% 15%,rgba(201,53,143,.35),transparent 70%),
+             radial-gradient(360px 360px at 5% 95%,rgba(94,18,120,.45),transparent 70%);
+  animation:respira 9s ease-in-out infinite alternate}
+@keyframes respira{to{opacity:.55;transform:scale(1.08)}}
+
+.hero-in{display:grid;gap:calc(var(--s)*5);align-items:center}
+@media(min-width:900px){.hero-in{grid-template-columns:1.1fr .9fr}}
+.hero h1{text-shadow:0 4px 24px rgba(0,0,0,.35)}
+.eyebrow{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px);
+  padding:4px calc(var(--s)*1.5);border-radius:20px;font-size:var(--fs-sm);margin-bottom:var(--s);animation:up .6s both}
+.hero .chip{backdrop-filter:blur(6px)}
+
+.hero-visual{position:relative;width:100%;max-width:420px;margin:0 auto;animation:up .7s .2s both}
+.hero-visual::before{content:"";position:absolute;inset:-14px;border:2px dashed rgba(255,255,255,.3);border-radius:36px;rotate:-4deg;pointer-events:none}
+.hero-foto{position:relative;aspect-ratio:1/1;border-radius:28px;border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 24px 60px rgba(0,0,0,.4);rotate:3deg;transition:rotate .5s cubic-bezier(.22,1,.36,1)}
+.hero-visual:hover .hero-foto{rotate:0deg}
+@media(min-width:900px){.hero-foto{aspect-ratio:4/5}}
+.hero-foto img.sl{position:absolute;inset:0;opacity:0;transition:opacity .9s ease}
+.hero-foto img.sl.on{opacity:1}
+.hero-badge{position:absolute;background:rgba(255,255,255,.95);color:var(--txt);padding:8px 14px;border-radius:14px;
+  font-weight:600;font-size:var(--fs-sm);box-shadow:var(--sh-h);animation:flutua 5s ease-in-out infinite;white-space:nowrap}
+.hero-badge.b1{top:8%;left:-8px}
+.hero-badge.b2{bottom:10%;right:-8px;animation-delay:-2.5s}
+@media(min-width:900px){.hero-badge.b1{left:-28px}.hero-badge.b2{right:-20px}}
+@keyframes flutua{50%{translate:0 -10px}}
+
+/* Natal */
+.natal-box{background:linear-gradient(135deg,#3A2A3F,#5E1278 130%)}
+
+/* CTA bolo */
+.cta-bolo .ph img{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.cta-bolo:hover .ph img{transform:scale(1.08)}
+
+/* Títulos de seção */
+.secao h2::after{content:"";display:block;width:48px;height:4px;border-radius:2px;background:var(--cta);margin-top:8px}
+
+/* Sobre a chef: fundo desfocado + vidro */
+.sobre{position:relative;isolation:isolate;overflow:hidden;background:var(--cta-cl);border:1px solid var(--borda)}
+.sobre::before{content:"";position:absolute;inset:-30px;z-index:-2;
+  background:url(/public/imagens/bolo-personalizado.jpg) center/cover;filter:blur(22px) saturate(1.2)}
+.sobre::after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.82)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s);margin-top:calc(var(--s)*2);max-width:560px}
+.stats div{background:rgba(255,255,255,.7);border:1px solid var(--borda);border-radius:12px;padding:calc(var(--s)*1.5) var(--s);text-align:center}
+.stats b{display:block;font-size:1.75rem;line-height:1.2;color:var(--brand)}
+.stats span{font-size:.75rem;color:var(--cinza)}

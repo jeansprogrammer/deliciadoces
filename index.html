@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script src="/antizoom.js"></script>
 <title>Delícia Doces | Bolos e Doces em Garanhuns</title>
 <meta name="description" content="Bolos, doces e salgados artesanais por Jamile Mendes. Peça online em Garanhuns - PE.">
 <link rel="icon" type="image/png" href="/public/logo-circular.png?v=2">
@@ -18,15 +19,30 @@
 </div></header>
 
 <main>
-  <section class="hero"><div class="container">
-    <h1>Delícia Doces</h1>
-    <p>Bolos, doces e salgados artesanais feitos pela chef Jamile Mendes, formada em Gastronomia, há mais de 4 anos em Garanhuns.</p>
-    <div class="acoes">
-      <a href="#cardapio-sec" class="btn">Ver cardápio</a>
-      <a href="public/imagens/bolo-personalizado.jpg" class="btn btn-ghost">Monte seu bolo</a>
+  <section class="hero" id="hero">
+    <div class="hero-bg" id="heroBg" aria-hidden="true">
+      <img class="sl on" src="/public/imagens/bolo-personalizado.jpg" alt="" onerror="this.remove()">
     </div>
-    <div class="info"><span class="chip">🛵 Entrega ou retirada</span><span class="chip">🎂 Bolos por encomenda</span><span class="chip">📍 Boa Vista, Garanhuns</span></div>
-  </div></section>
+    <div class="container hero-in">
+      <div class="hero-txt">
+        <span class="eyebrow">✨ Confeitaria artesanal · Garanhuns</span>
+        <h1>Delícia Doces</h1>
+        <p>Bolos, doces e salgados artesanais feitos pela chef Jamile Mendes, formada em Gastronomia, há mais de 4 anos em Garanhuns.</p>
+        <div class="acoes">
+          <a href="#cardapio-sec" class="btn">Ver cardápio</a>
+          <a href="/bolo" class="btn btn-ghost">Monte seu bolo</a>
+        </div>
+        <div class="info"><span class="chip">🛵 Entrega ou retirada</span><span class="chip">🎂 Bolos por encomenda</span><span class="chip">📍 Boa Vista, Garanhuns</span></div>
+      </div>
+      <div class="hero-visual">
+        <div class="ph hero-foto" id="heroFoto">
+          <img class="sl on" src="/public/imagens/bolo-personalizado.jpg" alt="Bolos e doces artesanais da Delícia Doces" onerror="this.remove()">
+        </div>
+        <span class="hero-badge b1">⭐ Feito à mão</span>
+        <span class="hero-badge b2">🎂 Encomende já</span>
+      </div>
+    </div>
+  </section>
 
   <section class="container natal" id="natalSec" aria-labelledby="t-natal">
     <div class="natal-box" id="natalBox">
@@ -40,7 +56,7 @@
 
   <div class="container" id="cardapio-sec">
     <a href="/bolo" class="cta-bolo">
-      <div class="ph"><img src="public/imagens/bolo-personalizado.jpg" alt="Bolo personalizado decorado" onerror="this.remove()"></div>
+      <div class="ph"><img src="/public/imagens/bolo-personalizado.jpg" alt="Bolo personalizado decorado" onerror="this.remove()"></div>
       <div class="txt">
         <h3>🎂 Monte seu bolo personalizado</h3>
         <p>Escolha tamanho, massa, recheio e decoração em 6 passos.</p>
@@ -59,6 +75,11 @@
     <section class="sobre reveal">
       <h2>Sobre a chef</h2>
       <p>Olá! Sou a <b>Jamile Mendes</b>, formada em Gastronomia. Há mais de 4 anos transformo ingredientes selecionados em momentos especiais. Cada encomenda é feita à mão.</p>
+      <div class="stats">
+        <div><b>4+</b><span>anos de experiência</span></div>
+        <div><b>100%</b><span>artesanal</span></div>
+        <div><b>🎓</b><span>formada em Gastronomia</span></div>
+      </div>
       <a href="https://wa.me/5587981335589" target="_blank" rel="noopener" class="btn">Falar no WhatsApp</a>
     </section>
   </div>
