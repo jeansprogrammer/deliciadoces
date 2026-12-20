@@ -4,7 +4,7 @@ const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$
 if (!SB_URL || !KEY) console.error('Faltam SUPABASE_URL ou SUPABASE_SERVICE_KEY no ambiente');
 
 const CFG = {
-  whats: '5587981335589',
+  whats: '+5587981335589',
   taxa: 8, min: 20, antecedencia: 3,
   horario: { abre: 8, fecha: 20, dias: [1, 2, 3, 4, 5, 6] },
   cats: ['Natal', 'Bolos', 'Doces', 'Salgados', 'Tortas', 'Bebidas'],
