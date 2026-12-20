@@ -16,6 +16,24 @@ const Cart = {
   qtd: () => Cart.get().reduce((s, i) => s + i.qtd, 0)
 };
 
+/* ===== Dados do cliente (cookie) ===== */
+const Cliente = {
+  nome: 'dd_cliente', dias: 180,
+  get() {
+    const m = document.cookie.match(/(?:^|; )dd_cliente=([^;]*)/);
+    if (m) try { return JSON.parse(decodeURIComponent(m[1])); } catch { }
+    const old = localStorage.getItem('dd_cliente'); // migra quem já tinha dados salvos
+    if (old) { localStorage.removeItem('dd_cliente'); const d = JSON.parse(old); Cliente.set(d); return d; }
+    return {};
+  },
+  set(d) {
+    const seg = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `dd_cliente=${encodeURIComponent(JSON.stringify(d))}; max-age=${Cliente.dias * 864e2}; path=/; SameSite=Lax${seg}`;
+  },
+  apagar() { document.cookie = 'dd_cliente=; max-age=0; path=/'; }
+};
+let rascunho = null; // guarda o que foi digitado ao trocar entrega/retirada
+
 /* ===== Dados da API (cache na sessão) ===== */
 async function dados() {
   const c = sessionStorage.getItem('dd_dados');
@@ -300,12 +318,17 @@ function totalBolo() {
 
 /* ===== CARRINHO ===== */
 let entrega = 'entrega';
-async function pgCarrinho() { D = await dados(); renderCarrinho(); }
+async function pgCarrinho() {
+  D = await dados();
+  entrega = Cliente.get().entrega || 'entrega';
+  renderCarrinho();
+}
 function renderCarrinho() {
   const c = Cart.get(); barra();
   if (!c.length) return $('carrinho').innerHTML = `<div class="vazio"><div>🛒</div><h2>Seu carrinho está vazio</h2>
     <p style="color:var(--cinza);margin:8px 0 20px">Que tal um docinho?</p><a href="/" class="btn">Ver cardápio</a></div>`;
-  const d = JSON.parse(localStorage.getItem('dd_cliente') || '{}');
+  const salvo = Cliente.get(), d = rascunho || salvo, lembrar = rascunho ? rascunho.lembrar : true;
+  const PAGS = ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro'];
   const sub = Cart.total(), taxa = entrega === 'entrega' ? D.cfg.taxa : 0;
   $('carrinho').innerHTML = `<h1>Seu pedido</h1>
   <div class="box">${c.map((i, k) => `<div class="item">${foto(i.img, i.nome)}
@@ -326,10 +349,16 @@ function renderCarrinho() {
     <label class="campo" for="cBairro">Bairro *</label><input class="inp" id="cBairro" value="${esc(d.bairro)}">
     <label class="campo" for="cRef">Ponto de referência</label><input class="inp" id="cRef" value="${esc(d.ref)}">` : ''}
     <label class="campo" for="cPag">Pagamento *</label>
-    <select id="cPag" onchange="$('trocoBox').hidden=this.value!=='Dinheiro'">
-      <option value="">Selecione</option><option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Dinheiro</option>
+        <select id="cPag" onchange="$('trocoBox').hidden=this.value!=='Dinheiro'">
+      <option value="">Selecione</option>
+      ${PAGS.map(p => `<option ${d.pagamento === p ? 'selected' : ''}>${p}</option>`).join('')}
     </select>
-    <div id="trocoBox" hidden><label class="campo" for="cTroco">Troco para quanto?</label><input class="inp" id="cTroco" inputmode="decimal"></div>
+    <div id="trocoBox" ${d.pagamento === 'Dinheiro' ? '' : 'hidden'}><label class="campo" for="cTroco">Troco para quanto?</label><input class="inp" id="cTroco" inputmode="decimal"></div>
+    <label class="opc" style="border:none;padding-left:0;margin-top:8px">
+      <span style="font-size:.875rem">Lembrar meus dados neste aparelho</span>
+      <input type="checkbox" id="cLembrar" ${lembrar ? 'checked' : ''}>
+    </label>
+    ${salvo.nome ? `<button class="rm" style="color:var(--cinza)" onclick="esquecer()">Esquecer meus dados</button>` : ''}
   </div>
 
   <div class="box resumo">
@@ -345,7 +374,19 @@ function renderCarrinho() {
     e.target.value = v.length > 6 ? `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}` : v.length > 2 ? `(${v.slice(0, 2)}) ${v.slice(2)}` : v;
   });
 }
-function setEntrega(t) { entrega = t; renderCarrinho(); }
+function lerForm() {
+  const v = id => $(id) ? $(id).value.trim() : '';
+  return {
+    nome: v('cNome'), tel: v('cTel'), end: v('cEnd'), bairro: v('cBairro'), ref: v('cRef'),
+    pagamento: v('cPag'), lembrar: $('cLembrar')?.checked ?? true
+  };
+}
+function setEntrega(t) {
+  const atual = lerForm(), base = rascunho || Cliente.get();
+  rascunho = { ...base, ...Object.fromEntries(Object.entries(atual).filter(([, x]) => x !== '')), lembrar: atual.lembrar };
+  entrega = t; renderCarrinho();
+}
+function esquecer() { Cliente.apagar(); rascunho = null; entrega = 'entrega'; renderCarrinho(); toast('Dados apagados deste aparelho'); }
 function remover(k) { const c = Cart.get(); c.splice(k, 1); Cart.set(c); renderCarrinho(); }
 async function finalizar() {
   const v = id => $(id) ? $(id).value.trim() : '';
@@ -363,7 +404,11 @@ async function finalizar() {
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro);
-    localStorage.setItem('dd_cliente', JSON.stringify(cliente));
+    if ($('cLembrar').checked) {
+      const ant = Cliente.get();
+      Cliente.set({ ...ant, ...Object.fromEntries(Object.entries(cliente).filter(([, x]) => x)), pagamento: v('cPag'), entrega });
+    } else Cliente.apagar();
+    rascunho = null;
     Cart.set([]);
     $('carrinho').innerHTML = `<div class="vazio"><div>💜</div><h2>Pedido #${j.id} registrado!</h2>
       <p style="color:var(--cinza);margin:8px 0 20px">Se o WhatsApp não abrir, toque abaixo.</p>
