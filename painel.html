@@ -114,6 +114,8 @@ const sb = createClient('https://rwtncpmpqmjnpulgvrqu.supabase.co', 'sb_publisha
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lk = s => esc(s).replace(/https:\/\/rwtncpmpqmjnpulgvrqu\.supabase\.co\/storage\/v1\/object\/public\/referencias\/[\w.-]+/g,
+  u => `<a href="${u}" target="_blank" rel="noopener"><img class="refimg" src="${u}" alt="Referência"></a>`);
 const R = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const RS = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const STATUS = ['Novo', 'Em preparo', 'Saiu para entrega', 'Pronto p/ retirada', 'Concluído', 'Cancelado'];
@@ -213,7 +215,7 @@ function render() {
     const c = p.cliente || {}, tel = String(c.tel || '').replace(/\D/g, '');
     return `<div class="ped ${p.status === 'Novo' ? 'Novo' : ''}">
       <b>Pedido #${p.id}</b> <span class="meta">· ${new Date(p.criado_em).toLocaleString('pt-BR')}</span>
-      <ul>${p.itens.map(i => `<li><b>${i.qtd}x ${esc(i.nome)}</b> (${R(Math.round(i.unit * i.qtd * 100))})<br><small>${i.det.map(esc).join(' · ')}</small></li>`).join('')}</ul>
+      <ul>${p.itens.map(i => `<li><b>${i.qtd}x ${esc(i.nome)}</b> (${R(Math.round(i.unit * i.qtd * 100))})<br><small>${i.det.map(lk).join(' · ')}</small></li>`).join('')}</ul>
       <p class="meta">👤 ${esc(c.nome)} · <a href="https://wa.me/55${tel}" target="_blank" rel="noopener" style="color:var(--cta)">${esc(c.tel)}</a></p>
       <p class="meta">${p.entrega === 'entrega' ? `🛵 ${esc(c.end)}, ${esc(c.bairro)}${c.ref ? ' (' + esc(c.ref) + ')' : ''}` : '🏠 Retirada'}</p>
       <p class="meta">💳 ${esc(p.pagamento)}${p.troco ? ' · troco p/ ' + esc(p.troco) : ''} · <b class="preco">${R(p.total_cents)}</b></p>

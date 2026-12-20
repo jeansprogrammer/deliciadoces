@@ -1,5 +1,7 @@
-const URL = process.env.SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_KEY;
+const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
+
+if (!SB_URL || !KEY) console.error('Faltam SUPABASE_URL ou SUPABASE_SERVICE_KEY no ambiente');
 
 const CFG = {
   whats: '5587981335589',
@@ -30,10 +32,9 @@ const txt = (v, max) => String(v ?? '').trim().slice(0, max);
 const fail = m => { throw Object.assign(new Error(m), { user: true }); };
 
 async function sb(path, opt = {}) {
-  const r = await fetch(`${URL}/rest/v1/${path}`, {
-    ...opt,
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
-  });
+  const headers = { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+  if (KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${KEY}`; // só para chaves JWT (service_role antiga)
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { ...opt, headers });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }

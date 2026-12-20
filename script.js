@@ -1,11 +1,68 @@
 const API = '/api';
+const SB = 'https://rwtncpmpqmjnpulgvrqu.supabase.co', SBK = 'sb_publishable_8MFfK01yehLPg8z0XJ3X3g_MrGZhjnJ';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = k => new URLSearchParams(location.search).get(k);
 const precoMin = p => { const o = p.grupos?.[0]?.ops || []; return o.length ? Math.min(...o.map(x => +x.p || 0)) : 0; };
-const foto = (src, alt = '') => `<div class="ph"><img src="${esc(src || '')}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()"></div>`;
+/* ===== Mídias do produto =====
+   Fonte: p.midias (lista de links ou {u, t}) ou p.img (um link, ou vários separados por | ou quebra de linha).
+   Vídeo = .mp4/.webm/.mov/.m4v/.ogv (ou t:'video') */
+const VID = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i;
+const midias = p => {
+  const l = Array.isArray(p.midias) ? p.midias : String(p.img ?? '').split(/[\n|]+/);
+  return l.map(x => typeof x === 'string' ? { u: x.trim(), t: '' } : { u: String(x?.u || x?.url || '').trim(), t: x?.t || x?.tipo || '' })
+    .filter(m => m.u).map(m => ({ u: m.u, v: m.t === 'video' || VID.test(m.u) }));
+};
+const capa = p => midias(p).find(m => !m.v)?.u || '';
+const falha = `onerror="this.style.visibility='hidden'"`;
+/* Imagem estática (carrinho): usa só o primeiro link */
+const foto = (src, alt = '') => `<div class="ph"><img src="${esc(String(src || '').split(/[\n|]+/)[0].trim())}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()"></div>`;
+const pontos = n => n > 1 ? `<span class="car-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : '';
+
+/* Página principal: automático (3 s), só imagens */
+const carAuto = p => {
+  const L = midias(p).filter(m => !m.v);
+  if (!L.length) return foto('', p.nome);
+  return `<div class="ph car-auto">${L.map((m, i) => `<img class="sl${i ? '' : ' on'}" src="${esc(m.u)}" alt="${i ? '' : esc(p.nome)}" ${i ? 'loading="lazy"' : ''} ${falha}>`).join('')}${pontos(L.length)}</div>`;
+};
+function girar() {
+  if (document.hidden) return;
+  document.querySelectorAll('.car-auto').forEach(c => {
+    const s = c.querySelectorAll('.sl'); if (s.length < 2) return;
+    const r = c.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+    const i = [...s].findIndex(x => x.classList.contains('on')), j = (i + 1) % s.length;
+    s[i].classList.remove('on'); s[j].classList.add('on');
+    c.querySelectorAll('.car-dots i').forEach((d, k) => d.classList.toggle('on', k === j));
+  });
+}
+
+/* Página do produto: manual (arrastar/setas), foto ou vídeo */
+const carManual = p => {
+  const L = midias(p), n = L.length;
+  if (!n) return foto('', p.nome);
+  return `<div class="ph car-man" role="region" aria-roledescription="carrossel" aria-label="Fotos e vídeos de ${esc(p.nome)}">
+    <div class="car-track" tabindex="0">${L.map((m, i) => `<div class="car-s">${m.v
+      ? `<video src="${esc(m.u)}" muted loop playsinline preload="metadata" ${falha}></video>`
+      : `<img src="${esc(m.u)}" alt="${esc(p.nome)}${n > 1 ? ' ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''} ${falha}>`}</div>`).join('')}</div>
+    ${n > 1 ? '<button type="button" class="car-btn car-prev" aria-label="Anterior">‹</button><button type="button" class="car-btn car-next" aria-label="Próximo">›</button>' : ''}${pontos(n)}</div>`;
+};
+function iniciaCar(root) {
+  const tr = root?.querySelector('.car-track'); if (!tr) return;
+  const ds = [...root.querySelectorAll('.car-dots i')], pv = root.querySelector('.car-prev'), nx = root.querySelector('.car-next'), n = tr.children.length;
+  const idx = () => Math.round(tr.scrollLeft / (tr.clientWidth || 1));
+  const ir = i => tr.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * tr.clientWidth, behavior: RM.matches ? 'auto' : 'smooth' });
+  const up = () => { const i = idx(); ds.forEach((d, k) => d.classList.toggle('on', k === i)); if (pv) { pv.disabled = i <= 0; nx.disabled = i >= n - 1; } };
+  pv?.addEventListener('click', () => ir(idx() - 1));
+  nx?.addEventListener('click', () => ir(idx() + 1));
+  tr.addEventListener('scroll', up, { passive: true });
+  /* vídeo: toca (sem áudio) só quando está visível */
+  const vo = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => { }) : e.target.pause()), { root: tr, threshold: .6 });
+  tr.querySelectorAll('video').forEach(v => { v.muted = true; vo.observe(v); });
+  up();
+}
 
 /* ===== Carrinho (localStorage) ===== */
 const Cart = {
@@ -37,7 +94,6 @@ const Cliente = {
 let rascunho = null; // guarda o que foi digitado ao trocar entrega/retirada
 
 /* ===== Dados da API (cache de 5 min na sessão) ===== */
-const SB = 'https://rwtncpmpqmjnpulgvrqu.supabase.co', SBK = 'sb_publishable_8MFfK01yehLPg8z0XJ3X3g_MrGZhjnJ';
 async function dados() {
   const c = JSON.parse(sessionStorage.getItem('dd_dados') || 'null');
   if (c?.t && Date.now() - c.t < 5 * 60e3) return c.d;
@@ -64,6 +120,7 @@ function voar(el) {
   c.removeAttribute('id');
   c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
   c.querySelectorAll('.cai').forEach(x => x.classList.remove('cai'));
+  c.querySelectorAll('video,.car-btn,.car-dots').forEach(x => x.remove());
   Object.assign(c.style, {
     position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px',
     margin: 0, zIndex: 300, pointerEvents: 'none', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 12px 30px rgba(0,0,0,.25)'
@@ -82,6 +139,7 @@ function voar(el) {
 }
 function barra() {
   const n = Cart.qtd();
+  document.body.classList.toggle('tem-barra', n > 0);
   if ($('cCount')) $('cCount').textContent = n || '';
   if ($('barra')) { $('bQtd').textContent = n; $('bTotal').textContent = R(Cart.total()); $('barra').classList.toggle('show', n > 0); }
 }
@@ -99,7 +157,7 @@ const observar = () => document.querySelectorAll('.reveal:not(.vis)').forEach(el
 let D, catAtiva = 'Todos';
 function card(p, i = 0) {
   return `<a class="card reveal" style="--i:${i % 4}" href="/produto?id=${p.id}">
-    <div style="position:relative">${p.cat === 'Natal' ? '<span class="tag">🎄 Natal</span>' : ''}${foto(p.img, p.nome)}</div>
+    <div style="position:relative">${p.cat === 'Natal' ? '<span class="tag">🎄 Natal</span>' : ''}${carAuto(p)}</div>
     <div class="card-b"><h3>${esc(p.nome)}</h3><p>${esc(p.descricao)}</p>
     <span class="preco"><small>a partir de</small>${R(precoMin(p))}</span></div></a>`;
 }
@@ -134,6 +192,7 @@ async function pgIndex() {
   const natal = D.produtos.filter(p => p.cat === 'Natal');
   if (natal.length) { $('listaNatal').innerHTML = natal.map(card).join(''); neve(); } else $('natalSec').remove();
   $('busca').addEventListener('input', renderCardapio);
+  setInterval(girar, 3000);
   renderCats(); renderCardapio();
 }
 
@@ -146,7 +205,7 @@ async function pgProduto() {
   document.title = p.nome + ' | Delícia Doces';
   atual = { p, sel: [], qtd: 1 };
   $('prod').innerHTML = `<div class="container prod-wrap">
-    <div class="p-img">${foto(p.img, p.nome)}<a href="/" class="voltar" aria-label="Voltar">←</a></div>
+    <div class="p-img">${carManual(p)}<a href="/" class="voltar" aria-label="Voltar">←</a></div>
     <div class="p-info">
       ${p.cat === 'Natal' ? '<span class="tag">🎄 Natal</span>' : ''}
       <h1>${esc(p.nome)}</h1><p class="desc">${esc(p.descricao)}</p>
@@ -161,6 +220,7 @@ async function pgProduto() {
       <div class="qtd"><button onclick="mudaQtd(-1)" aria-label="Diminuir">−</button><span id="q">1</span><button onclick="mudaQtd(1)" aria-label="Aumentar">+</button></div>
       <button class="btn btn-full" id="add" onclick="addProduto()" disabled>Escolha as opções</button>
     </div>`;
+  iniciaCar(document.querySelector('.p-img .car-man'));
   barra();
 }
 function calc() {
@@ -183,7 +243,7 @@ function addProduto() {
   const det = p.grupos.map((g, i) => sel[i] !== undefined ? `${g.t}: ${g.ops[sel[i]].n}` : null).filter(Boolean);
   if (obs) det.push('Obs: ' + obs);
   $('add').disabled = true;
-  Cart.add({ id: p.id, sel, qtd, obs, nome: p.nome, img: p.img, det, unit: calc() });
+  Cart.add({ id: p.id, sel, qtd, obs, nome: p.nome, img: capa(p), det, unit: calc() });
   voar(document.querySelector('.p-img .ph')).then(() => {
     toast('Adicionado ao carrinho! 🧁');
     setTimeout(() => location.href = '/', 600);
@@ -203,11 +263,50 @@ const ESCALA = [.8, .9, 1, 1.1];
 
 async function pgBolo() {
   D = await dados();
-  bolo = { passo: 0, sel: { recheio: [] }, tema: '', msg: '', data: '', hora: '' };
+  bolo = { passo: 0, sel: { recheio: [] }, tema: '', msg: '', data: '', hora: '', ref: '', refPrev: '', enviando: false };
   $('bolo').innerHTML = `<div class="palco" id="palco" aria-hidden="true">
       <p class="palco-dica" id="dica"></p><div class="bolo-vis" id="boloVis"></div></div>
     <div id="passoBox"></div>`;
   renderBolo(); barra();
+}
+
+/* Foto de referência (Supabase Storage) */
+function reduzir(file, max = 1280) {
+  return new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : no(new Error('img')), 'image/jpeg', .82);
+    };
+    img.onerror = () => no(new Error('img'));
+    img.src = url;
+  });
+}
+function renderRef() {
+  const b = $('refBox'); if (!b) return;
+  b.innerHTML = bolo.enviando ? '<p style="font-size:.875rem;color:var(--cinza)">Enviando foto...</p>'
+    : bolo.ref ? `<div class="refprev"><img src="${esc(bolo.refPrev || bolo.ref)}" alt="Foto de referência"><button type="button" class="rm" onclick="tiraRef()">Remover foto</button></div>`
+    : `<label class="btn btn-sec refbtn">📷 Anexar foto de referência<input type="file" accept="image/*" hidden onchange="enviaRef(this)"></label>`;
+}
+function tiraRef() { bolo.ref = bolo.refPrev = ''; renderRef(); }
+async function enviaRef(inp) {
+  const f = inp.files[0]; if (!f) return;
+  if (!f.type.startsWith('image/')) return toast('Envie uma imagem');
+  bolo.enviando = true; renderRef();
+  try {
+    const blob = await reduzir(f);
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const r = await fetch(`${SB}/storage/v1/object/referencias/${path}`, {
+      method: 'POST', headers: { apikey: SBK, 'Content-Type': 'image/jpeg' }, body: blob
+    });
+    if (!r.ok) throw new Error('up');
+    bolo.ref = `${SB}/storage/v1/object/public/referencias/${path}`;
+    bolo.refPrev = URL.createObjectURL(blob);
+  } catch { toast('Não foi possível enviar a foto. Tente outra.'); }
+  bolo.enviando = false; renderRef();
 }
 
 /* Lista de camadas conforme as escolhas */
@@ -266,7 +365,8 @@ function renderBolo() {
     <textarea id="tema" rows="3" maxlength="300" placeholder="Ex: Tema Frozen, tons de azul e lilás"
       oninput="bolo.tema=this.value.trim();desenhaBolo()">${esc(bolo.tema)}</textarea>
     <label class="campo" for="msg">Escrita no bolo (opcional)</label>
-    <input class="inp" id="msg" maxlength="60" value="${esc(bolo.msg)}" placeholder="Ex: Feliz aniversário, Maria!">`;
+    <input class="inp" id="msg" maxlength="60" value="${esc(bolo.msg)}" placeholder="Ex: Feliz aniversário, Maria!">
+    <label class="campo">Foto de referência (opcional)</label><div id="refBox"></div>`;
   else if (s.k === 'data') {
     const min = new Date(); min.setDate(min.getDate() + D.cfg.antecedencia);
     corpo = `<label class="campo" for="data">Data *</label>
@@ -281,6 +381,7 @@ function renderBolo() {
   $('passoBox').innerHTML = `
     <div class="steps">${B.map((_, i) => `<span class="${i <= bolo.passo ? 'ok' : ''}"></span>`).join('')}</div>
     <div class="passo"><h2>Passo ${bolo.passo + 1} de ${B.length}: ${s.t}</h2><p>${s.d}</p>${corpo}<div id="errB" class="erro"></div></div>`;
+  if (s.k === 'tema') renderRef();
   $('bFoot').innerHTML = `${bolo.passo > 0 ? '<button class="btn btn-sec" onclick="voltaBolo()">Voltar</button>' : '<a href="/" class="btn btn-sec">Cancelar</a>'}
     <button class="btn btn-full" id="bAdd" onclick="avancaBolo()">${ult ? 'Adicionar • ' + R(totalBolo()) : 'Continuar • ' + R(totalBolo())}</button>`;
   desenhaBolo();
@@ -304,16 +405,22 @@ function avancaBolo() {
   if (s.max && !bolo.sel[s.k].length) return err('Escolha ao menos 1 opção.');
   if (!s.form && !s.max && bolo.sel[s.k] === undefined) return err('Selecione uma opção.');
   if (s.k === 'tema' && !bolo.tema) return err('Descreva o tema.');
+  if (s.k === 'tema' && bolo.enviando) return err('Aguarde o envio da foto.');
   if (s.k === 'data') {
     if (!bolo.data || !bolo.hora) return err('Informe data e horário.');
     if (bolo.data < $('data').min) return err(`Mínimo de ${D.cfg.antecedencia} dias de antecedência.`);
     if (Cart.get().filter(i => i.bolo).length >= MAX_QTD) return err(`Limite de ${MAX_QTD} bolos por pedido.`);
     const o = k => D.bolo.find(x => x.k === k).ops, sl = bolo.sel;
     Cart.add({
-      bolo: { tamanho: sl.tamanho, massa: sl.massa, recheio: sl.recheio, cobertura: sl.cobertura, tema: bolo.tema, msg: bolo.msg, data: bolo.data, hora: bolo.hora },
+      bolo: {
+        tamanho: sl.tamanho, massa: sl.massa, recheio: sl.recheio, cobertura: sl.cobertura,
+        tema: bolo.ref ? `📷 ${bolo.ref} · ${bolo.tema}` : bolo.tema,
+        msg: bolo.msg, data: bolo.data, hora: bolo.hora
+      },
       qtd: 1, nome: 'Bolo personalizado', img: IMG_BOLO, unit: totalBolo(),
       det: [`${o('tamanho')[sl.tamanho].n} · ${o('massa')[sl.massa].n}`, `Recheio: ${sl.recheio.map(i => o('recheio')[i].n).join(' + ')}`,
-      `Cobertura: ${o('cobertura')[sl.cobertura].n}`, `Tema: ${bolo.tema}`, `Para: ${bolo.data.split('-').reverse().join('/')} às ${bolo.hora}`]
+      `Cobertura: ${o('cobertura')[sl.cobertura].n}`, `Tema: ${bolo.tema}`, `Para: ${bolo.data.split('-').reverse().join('/')} às ${bolo.hora}`,
+      ...(bolo.ref ? ['Foto de referência: anexada ✅'] : [])]
     });
     $('bAdd').disabled = true;
     return voar($('palco')).then(() => {
