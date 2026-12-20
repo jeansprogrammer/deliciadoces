@@ -62,7 +62,10 @@ function renderCardapio() {
     const itens = D.produtos.filter(p => p.cat === c && (p.nome + p.descricao).toLowerCase().includes(q));
     if (itens.length) html += `<section class="secao"><h2>${c}</h2><div class="grid">${itens.map(card).join('')}</div></section>`;
   });
-  $('cardapio').innerHTML = html || '<p class="load">Nenhum produto encontrado 😕</p>';
+  $('cardapio').innerHTML = html || `<div class="estado"><div>🔍</div><h2>Nenhum produto encontrado</h2>
+  <p>Tente outro termo ou veja todas as categorias.</p>
+  <button class="btn btn-sec" onclick="$('busca').value='';filtrar('Todos')">Limpar busca</button></div>`;
+$('cardapio').removeAttribute('aria-busy');
   observar();
 }
 function filtrar(c) { catAtiva = c; renderCats(); renderCardapio(); }
@@ -129,7 +132,7 @@ function addProduto() {
 
 /* ===== MONTADOR DE BOLO ===== */
 let bolo;
-const IMG_BOLO = '/public/imagens/bolo-personalizado.jpg';
+const IMG_BOLO = '/imagens/bolo-personalizado.jpg';
 async function pgBolo() {
   D = await dados();
   bolo = { passo: 0, sel: { recheio: [] }, tema: '', msg: '', data: '', hora: '' };
@@ -274,9 +277,16 @@ async function finalizar() {
 }
 
 /* ===== INIT ===== */
+function erroTela() {
+  $('natalSec')?.remove();
+  const alvo = $('cardapio') || $('prod') || $('bolo') || $('carrinho');
+  if (alvo) alvo.innerHTML = `<div class="estado"><div>😕</div><h2>Não foi possível carregar</h2>
+    <p>Verifique sua conexão e tente novamente.</p>
+    <button class="btn" onclick="sessionStorage.removeItem('dd_dados');location.reload()">Tentar novamente</button></div>`;
+}
 const PAGINAS = { index: pgIndex, produto: pgProduto, bolo: pgBolo, carrinho: pgCarrinho };
 document.addEventListener('DOMContentLoaded', () => {
   barra();
   const fn = PAGINAS[document.body.dataset.page];
-  if (fn) fn().catch(() => toast('Erro ao carregar o cardápio. Recarregue a página.'));
+  if (fn) fn().catch(erroTela);
 });
