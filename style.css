@@ -99,7 +99,6 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);backdro
 @media(min-width:1000px){.grid>*{grid-column:span 3}}
 .card{background:var(--sup);color:var(--txt);border-radius:var(--r);overflow:hidden;border:1px solid var(--borda);display:flex;flex-direction:column;transition:.2s;min-width:0}
 .card:hover{transform:translateY(-4px);box-shadow:var(--sh-h)}
-.card:hover .ph img{transform:scale(1.05)}
 .card .ph{aspect-ratio:1/1}
 .card-b{padding:calc(var(--s)*1.5) calc(var(--s)*2) calc(var(--s)*2);display:flex;flex-direction:column;flex:1}
 .card h3{font-size:var(--fs-b)}
@@ -108,8 +107,6 @@ header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);backdro
 .preco{color:var(--txt);font-weight:700}
 .preco small{font-weight:400;color:var(--cinza);font-size:.75rem;display:block}
 .tag{position:absolute;top:var(--s);left:var(--s);z-index:1;font-size:.75rem;background:var(--escuro);color:#fff;padding:2px var(--s);border-radius:var(--s);font-weight:600}
-.reveal{opacity:0;transform:translateY(16px);transition:.5s ease}
-.reveal.vis{opacity:1;transform:none}
 
 /* Estados: carregando, erro, vazio */
 .skel{min-height:280px;border-radius:var(--r);background:linear-gradient(90deg,#EEE9ED 25%,#F7F4F6 50%,#EEE9ED 75%);background-size:200% 100%;animation:brilho 1.2s infinite;border:none}
@@ -227,3 +224,45 @@ label.campo{display:block;font-size:var(--fs-sm);font-weight:500;margin:calc(var
 
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Entrada dos cards ===== */
+.reveal{opacity:0;translate:0 24px;scale:.96;
+  transition:opacity .5s ease,translate .6s cubic-bezier(.22,1,.36,1),scale .6s cubic-bezier(.22,1,.36,1),transform .3s,box-shadow .3s;
+  transition-delay:calc(var(--i,0)*90ms),calc(var(--i,0)*90ms),calc(var(--i,0)*90ms),0s,0s}
+.reveal.vis{opacity:1;translate:0 0;scale:1}
+
+/* ===== Zoom no hover ===== */
+.card .ph img{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.card:hover .ph img{transform:scale(1.12)}
+
+/* ===== Montador: palco do bolo ===== */
+.palco{position:relative;height:280px;margin-bottom:16px;border:1px solid var(--borda);border-radius:var(--r);overflow:hidden;
+  background:radial-gradient(ellipse at 50% 100%,#F3E9EF,var(--sup) 70%)}
+.palco-dica{position:absolute;top:16px;left:0;right:0;text-align:center;font-size:.875rem;color:var(--cinza)}
+.bolo-vis{position:absolute;left:50%;bottom:24px;width:220px;height:240px;margin-left:-110px;
+  transform:scale(var(--esc,1));transform-origin:50% 100%;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.bolo-vis>div{position:absolute;left:10px;right:10px;bottom:0;transform:translateY(calc(var(--y,0px)*-1));transform-origin:50% 100%}
+.bolo-vis .prato{left:-12px;right:-12px;height:16px;border-radius:50%;background:linear-gradient(#fff,#DDD3DA);box-shadow:0 6px 12px rgba(0,0,0,.12)}
+.bolo-vis .massa{height:36px;background:var(--cor);border-radius:6px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.bolo-vis .rech{left:6px;right:6px;height:10px;background:var(--cor);border-radius:5px}
+.bolo-vis .cob{left:6px;right:6px;z-index:5;background:var(--cor);border-radius:14px 14px 8px 8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.bolo-vis .deco{z-index:6;height:14px;
+  background:radial-gradient(circle,#E2557A 2px,transparent 3px) 0 0/14px 14px,
+             radial-gradient(circle,#F2D04B 2px,transparent 3px) 7px 7px/14px 14px}
+.bolo-vis .vela{z-index:7;left:50%;right:auto;width:8px;height:34px;margin-left:-4px;border-radius:2px;
+  background:repeating-linear-gradient(45deg,#fff 0 4px,var(--cta) 4px 8px)}
+.bolo-vis .vela::after{content:"";position:absolute;top:-15px;left:50%;width:10px;height:14px;margin-left:-5px;
+  border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:radial-gradient(circle at 50% 70%,#FFE27A,#FF9A3C 60%,transparent 72%);animation:chama .6s ease-in-out infinite alternate}
+@keyframes chama{to{transform:scale(.85,1.12) rotate(4deg)}}
+
+/* Camada caindo com "quique" e camada saindo */
+.cai{animation:cai .75s cubic-bezier(.3,.7,.4,1) both;animation-delay:var(--d,0s)}
+@keyframes cai{
+  0%{translate:0 -280px;opacity:0}
+  55%{translate:0 0;opacity:1;scale:1 1}
+  70%{scale:1.06 .88}
+  85%{scale:.98 1.04}
+  100%{translate:0 0;scale:1}}
+.sai{animation:sai .3s ease forwards}
+@keyframes sai{to{opacity:0;scale:.85}}

@@ -1,4 +1,5 @@
 const API = '/api';
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +29,31 @@ async function dados() {
 
 /* ===== UI comum ===== */
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+/* ===== Voo até o carrinho ===== */
+function voar(el) {
+  const alvo = document.querySelector('.cart-ic');
+  if (!el || !alvo || RM.matches || !el.animate) return Promise.resolve();
+  const a = el.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+  const c = el.cloneNode(true);
+  c.removeAttribute('id');
+  c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  c.querySelectorAll('.cai').forEach(x => x.classList.remove('cai'));
+  Object.assign(c.style, {
+    position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px',
+    margin: 0, zIndex: 300, pointerEvents: 'none', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 12px 30px rgba(0,0,0,.25)'
+  });
+  document.body.appendChild(c);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  return c.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * .5}px,${dy * .5 - 120}px) scale(.45)`, opacity: 1, offset: .55 },
+    { transform: `translate(${dx}px,${dy}px) scale(.06)`, opacity: .3 }
+  ], { duration: 850, easing: 'cubic-bezier(.5,0,.3,1)' }).finished.then(() => {
+    c.remove();
+    alvo.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3) rotate(-8deg)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
+  });
+}
 function barra() {
   const n = Cart.qtd();
   if ($('cCount')) $('cCount').textContent = n || '';
@@ -45,8 +71,8 @@ const observar = () => document.querySelectorAll('.reveal:not(.vis)').forEach(el
 
 /* ===== INDEX ===== */
 let D, catAtiva = 'Todos';
-function card(p) {
-  return `<a class="card reveal" href="/produto?id=${p.id}">
+function card(p, i = 0) {
+  return `<a class="card reveal" style="--i:${i % 4}" href="/produto?id=${p.id}">
     <div style="position:relative">${p.cat === 'Natal' ? '<span class="tag">🎄 Natal</span>' : ''}${foto(p.img, p.nome)}</div>
     <div class="card-b"><h3>${esc(p.nome)}</h3><p>${esc(p.descricao)}</p>
     <span class="preco"><small>a partir de</small>${R(precoMin(p))}</span></div></a>`;
@@ -65,7 +91,7 @@ function renderCardapio() {
   $('cardapio').innerHTML = html || `<div class="estado"><div>🔍</div><h2>Nenhum produto encontrado</h2>
   <p>Tente outro termo ou veja todas as categorias.</p>
   <button class="btn btn-sec" onclick="$('busca').value='';filtrar('Todos')">Limpar busca</button></div>`;
-$('cardapio').removeAttribute('aria-busy');
+  $('cardapio').removeAttribute('aria-busy');
   observar();
 }
 function filtrar(c) { catAtiva = c; renderCats(); renderCardapio(); }
@@ -125,29 +151,96 @@ function addProduto() {
   const { p, sel, qtd } = atual, obs = $('obs').value.trim();
   const det = p.grupos.map((g, i) => sel[i] !== undefined ? `${g.t}: ${g.ops[sel[i]].n}` : null).filter(Boolean);
   if (obs) det.push('Obs: ' + obs);
+  $('add').disabled = true;
   Cart.add({ id: p.id, sel, qtd, obs, nome: p.nome, img: p.img, det, unit: calc() });
-  toast('Adicionado ao carrinho! 🧁');
-  setTimeout(() => location.href = '/', 700);
+  voar(document.querySelector('.p-img .ph')).then(() => {
+    toast('Adicionado ao carrinho! 🧁');
+    setTimeout(() => location.href = '/', 600);
+  });
 }
 
 /* ===== MONTADOR DE BOLO ===== */
+/* ===== MONTADOR DE BOLO ===== */
 let bolo;
 const IMG_BOLO = '/imagens/bolo-personalizado.jpg';
+const COR = {
+  'Branca': '#F3E3C3', 'Chocolate': '#6B3E26', 'Red Velvet': '#A3243B', 'Cenoura': '#E8A04B',
+  'Brigadeiro': '#4A2A1A', 'Ninho': '#FFF6E5', 'Doce de leite': '#C98A3F', 'Morango': '#E2557A',
+  'Abacaxi': '#F2D04B', 'Nutella': '#5C3317', 'Ameixa': '#5B2A4A',
+  'Chantininho': '#FFFFFF', 'Ganache': '#3E2213', 'Pasta americana': '#F7C6DA', 'Naked cake': '#FFF8EE'
+};
+const ESCALA = [.8, .9, 1, 1.1];
+
 async function pgBolo() {
   D = await dados();
   bolo = { passo: 0, sel: { recheio: [] }, tema: '', msg: '', data: '', hora: '' };
+  $('bolo').innerHTML = `<div class="palco" id="palco" aria-hidden="true">
+      <p class="palco-dica" id="dica"></p><div class="bolo-vis" id="boloVis"></div></div>
+    <div id="passoBox"></div>`;
   renderBolo(); barra();
 }
+
+/* Lista de camadas conforme as escolhas */
+function camadas() {
+  const o = k => D.bolo.find(x => x.k === k).ops, s = bolo.sel, L = [{ k: 'prato', c: 'prato', y: 0 }];
+  if (s.massa === undefined) return L;
+  const corM = COR[o('massa')[s.massa].n], recs = s.recheio;
+  let y = 10;
+  for (let i = 0; i <= recs.length; i++) {
+    L.push({ k: `m${i}-${s.massa}`, c: 'massa', y, cor: corM }); y += 36;
+    if (i < recs.length) { L.push({ k: `r${i}-${recs[i]}`, c: 'rech', y, cor: COR[o('recheio')[recs[i]].n] }); y += 10; }
+  }
+  if (s.cobertura !== undefined) {
+    const n = o('cobertura')[s.cobertura].n, naked = n === 'Naked cake';
+    L.push(naked ? { k: `c${s.cobertura}-${y}`, c: 'cob', y, h: 8, cor: COR[n] }
+      : { k: `c${s.cobertura}-${y}`, c: 'cob', y: 8, h: y - 2, cor: COR[n] });
+    y += naked ? 8 : 6;
+  }
+  if (bolo.tema) L.push({ k: `deco-${y}`, c: 'deco', y });
+  if (bolo.data) L.push({ k: `vela-${y}`, c: 'vela', y: y + (bolo.tema ? 10 : 0) });
+  return L;
+}
+
+/* Mantém as camadas que já existem e anima só as novas e as removidas */
+function desenhaBolo() {
+  const vis = $('boloVis'); if (!vis) return;
+  const atuais = new Map([...vis.children].filter(e => !e.classList.contains('sai')).map(e => [e.dataset.k, e]));
+  let novas = 0;
+  camadas().forEach(c => {
+    if (atuais.has(c.k)) return atuais.delete(c.k);
+    const el = document.createElement('div');
+    el.dataset.k = c.k; el.className = c.c + ' cai';
+    el.style.setProperty('--y', c.y + 'px');
+    el.style.setProperty('--d', (novas++ * .12) + 's');
+    if (c.cor) el.style.setProperty('--cor', c.cor);
+    if (c.h) el.style.height = c.h + 'px';
+    el.addEventListener('animationend', () => el.classList.remove('cai'), { once: true });
+    vis.appendChild(el);
+  });
+  atuais.forEach(el => {
+    if (RM.matches) return el.remove();
+    el.classList.add('sai');
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  });
+  const t = bolo.sel.tamanho;
+  vis.style.setProperty('--esc', t !== undefined ? ESCALA[t] : 1);
+  const s = bolo.sel;
+  $('dica').textContent = s.massa === undefined ? 'Escolha a massa e veja seu bolo ganhar forma 👇'
+    : s.cobertura === undefined ? 'Agora os recheios e a cobertura…' : bolo.data ? 'Seu bolo está pronto! 🎉' : '';
+}
+
 function renderBolo() {
   const B = D.bolo, s = B[bolo.passo], ult = bolo.passo === B.length - 1;
   let corpo;
   if (s.k === 'tema') corpo = `<label class="campo" for="tema">Tema / descrição *</label>
-    <textarea id="tema" rows="3" maxlength="300" placeholder="Ex: Tema Frozen, tons de azul e lilás">${esc(bolo.tema)}</textarea>
+    <textarea id="tema" rows="3" maxlength="300" placeholder="Ex: Tema Frozen, tons de azul e lilás"
+      oninput="bolo.tema=this.value.trim();desenhaBolo()">${esc(bolo.tema)}</textarea>
     <label class="campo" for="msg">Escrita no bolo (opcional)</label>
     <input class="inp" id="msg" maxlength="60" value="${esc(bolo.msg)}" placeholder="Ex: Feliz aniversário, Maria!">`;
   else if (s.k === 'data') {
     const min = new Date(); min.setDate(min.getDate() + D.cfg.antecedencia);
-    corpo = `<label class="campo" for="data">Data *</label><input type="date" class="inp" id="data" min="${min.toISOString().slice(0, 10)}" value="${bolo.data}">
+    corpo = `<label class="campo" for="data">Data *</label>
+    <input type="date" class="inp" id="data" min="${min.toISOString().slice(0, 10)}" value="${bolo.data}" onchange="bolo.data=this.value;desenhaBolo()">
     <label class="campo" for="hora">Horário *</label><input type="time" class="inp" id="hora" min="08:00" max="20:00" value="${bolo.hora}">`;
   } else corpo = `<div class="ops">${s.ops.map((o, i) => {
     const sel = s.max ? bolo.sel[s.k].includes(i) : bolo.sel[s.k] === i;
@@ -155,19 +248,21 @@ function renderBolo() {
       <b>${esc(o.n)}</b>${o.s ? `<small>${o.s}</small><br>` : ''}<small class="preco">${s.k === 'tamanho' ? R(o.p) : o.p ? '+ ' + R(o.p) : 'incluso'}</small></button>`;
   }).join('')}</div>`;
 
-  $('bolo').innerHTML = `
-    <div class="bolo-hero">${foto(IMG_BOLO, 'Bolo personalizado')}</div>
+  $('passoBox').innerHTML = `
     <div class="steps">${B.map((_, i) => `<span class="${i <= bolo.passo ? 'ok' : ''}"></span>`).join('')}</div>
     <div class="passo"><h2>Passo ${bolo.passo + 1} de ${B.length}: ${s.t}</h2><p>${s.d}</p>${corpo}<div id="errB" class="erro"></div></div>`;
   $('bFoot').innerHTML = `${bolo.passo > 0 ? '<button class="btn btn-sec" onclick="voltaBolo()">Voltar</button>' : '<a href="/" class="btn btn-sec">Cancelar</a>'}
-    <button class="btn btn-full" onclick="avancaBolo()">${ult ? 'Adicionar • ' + R(totalBolo()) : 'Continuar • ' + R(totalBolo())}</button>`;
+    <button class="btn btn-full" id="bAdd" onclick="avancaBolo()">${ult ? 'Adicionar • ' + R(totalBolo()) : 'Continuar • ' + R(totalBolo())}</button>`;
+  desenhaBolo();
 }
+
 function escolheBolo(k, i) {
   const s = D.bolo.find(x => x.k === k);
   if (s.max) { const a = bolo.sel[k]; a.includes(i) ? a.splice(a.indexOf(i), 1) : a.length < s.max ? a.push(i) : toast(`Máximo ${s.max} opções`); }
   else bolo.sel[k] = i;
   renderBolo();
 }
+
 function guarda() {
   if ($('tema')) { bolo.tema = $('tema').value.trim(); bolo.msg = $('msg').value.trim(); }
   if ($('data')) { bolo.data = $('data').value; bolo.hora = $('hora').value; }
@@ -187,10 +282,14 @@ function avancaBolo() {
       bolo: { tamanho: sl.tamanho, massa: sl.massa, recheio: sl.recheio, cobertura: sl.cobertura, tema: bolo.tema, msg: bolo.msg, data: bolo.data, hora: bolo.hora },
       qtd: 1, nome: 'Bolo personalizado', img: IMG_BOLO, unit: totalBolo(),
       det: [`${o('tamanho')[sl.tamanho].n} · ${o('massa')[sl.massa].n}`, `Recheio: ${sl.recheio.map(i => o('recheio')[i].n).join(' + ')}`,
-        `Cobertura: ${o('cobertura')[sl.cobertura].n}`, `Tema: ${bolo.tema}`, `Para: ${bolo.data.split('-').reverse().join('/')} às ${bolo.hora}`]
+      `Cobertura: ${o('cobertura')[sl.cobertura].n}`, `Tema: ${bolo.tema}`, `Para: ${bolo.data.split('-').reverse().join('/')} às ${bolo.hora}`]
     });
-    toast('Bolo adicionado! 🎂');
-    return setTimeout(() => location.href = '/carrinho', 700);
+    $('bAdd').disabled = true;
+    return voar($('palco')).then(() => {
+      toast('Bolo adicionado! 🎂');
+      setTimeout(() => location.href = '/carrinho', 600);
+    });
+
   }
   bolo.passo++; renderBolo(); scrollTo({ top: 0, behavior: 'smooth' });
 }
