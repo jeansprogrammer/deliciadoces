@@ -3,7 +3,7 @@
 
 <head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <script src="/antizoom.js"></script>
   <meta name="robots" content="noindex">
   <title>Painel | Delícia Doces</title>
@@ -28,6 +28,7 @@
     .agrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     @media(max-width:560px){.agrid{grid-template-columns:1fr}}
   </style>
+  <link rel="stylesheet" href="/painel.css?v=1">
 </head>
 
 <body>
@@ -51,10 +52,10 @@
 
     <section id="app" hidden>
       <nav class="abas" id="abas">
-        <button class="cat ativo" data-aba="dash">📊 Dashboard</button>
-        <button class="cat" data-aba="pedidos">📋 Pedidos</button>
-        <button class="cat" data-aba="produtos">🧁 Produtos</button>
-        <button class="cat" data-aba="agenda">🗓️ Agenda</button>
+        <button class="cat ativo" data-aba="dash"><i class="ic">📊</i><span>Dashboard</span></button>
+        <button class="cat" data-aba="pedidos"><i class="ic">📋</i><span>Pedidos</span></button>
+        <button class="cat" data-aba="produtos"><i class="ic">🧁</i><span>Produtos</span></button>
+        <button class="cat" data-aba="agenda"><i class="ic">🗓️</i><span>Agenda</span></button>
       </nav>
 
       <div id="abaDash">
@@ -81,7 +82,7 @@
       <div id="abaProdutos" hidden>
         <div class="topo">
           <h1>Produtos</h1>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="topo-ac">
             <button class="btn btn-sec" id="gerCats">🏷️ Categorias</button>
             <button class="btn" id="novo">+ Novo produto</button>
           </div>
@@ -128,8 +129,12 @@
 
   <!-- Produto -->
   <dialog class="dlg" id="dlg">
-    <form id="fProd" novalidate>
-      <h2 id="dlgT" style="color:var(--brand)">Produto</h2>
+    <form id="fProd" class="dlg-form" novalidate>
+      <div class="dlg-head">
+        <h2 id="dlgT">Produto</h2>
+        <button type="button" class="dlg-x" id="xProd" aria-label="Fechar">✕</button>
+      </div>
+      <div class="dlg-body">
       <label class="campo">Fotos e vídeos</label>
       <p class="meta" style="font-size:.875rem;margin-bottom:8px">A 1ª foto é a capa do cardápio. Fotos até 3 MB e
         vídeos até 30 MB (MP4, MOV ou WebM). Use ‹ › para mudar a ordem.</p>
@@ -155,6 +160,7 @@
       <div id="grupos"></div>
       <button type="button" class="btn btn-sec btn-full" id="addG">+ Grupo de opções</button>
       <div class="erro" id="errP"></div>
+      </div>
       <div class="dlg-foot">
         <button type="button" class="rm" id="excluir" style="margin-right:auto">Excluir</button>
         <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
@@ -165,15 +171,22 @@
 
   <!-- Categorias -->
   <dialog class="dlg" id="dlgC">
-    <div style="padding:24px">
-      <h2 style="color:var(--brand);margin-bottom:16px">Categorias</h2>
-      <div id="listaC"></div>
-      <form id="fNovaC" class="orow" style="margin-top:16px">
-        <input class="inp" id="novaC" maxlength="30" placeholder="Nova categoria (ex: Páscoa)"
-          aria-label="Nova categoria">
-        <button class="btn">Adicionar</button>
-      </form>
-      <div style="text-align:right;margin-top:16px"><button class="btn btn-sec" id="fecharC">Fechar</button></div>
+    <div class="dlg-form">
+      <div class="dlg-head">
+        <h2>Categorias</h2>
+        <button type="button" class="dlg-x" id="xCat" aria-label="Fechar">✕</button>
+      </div>
+      <div class="dlg-body">
+        <div id="listaC"></div>
+        <form id="fNovaC" class="orow nova-cat">
+          <input class="inp" id="novaC" maxlength="30" placeholder="Nova categoria (ex: Páscoa)"
+            aria-label="Nova categoria">
+          <button class="btn">Adicionar</button>
+        </form>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn btn-sec" id="fecharC">Fechar</button>
+      </div>
     </div>
   </dialog>
 
@@ -330,6 +343,7 @@
     }
     $('gerCats').onclick = () => { renderCatsLista(); $('dlgC').showModal(); };
     $('fecharC').onclick = () => $('dlgC').close();
+    $('xCat').onclick = () => $('dlgC').close();
     $('fNovaC').addEventListener('submit', async e => {
       e.preventDefault();
       const nome = $('novaC').value.trim();
@@ -411,7 +425,7 @@
       F.ordem.value = ed.ordem || 0; F.ativo.checked = ed.ativo !== false;
       $('fFoto').value = ''; renderMidias();
       $('excluir').hidden = !p; $('errP').textContent = '';
-      renderGrupos(); $('dlg').showModal();
+      renderGrupos(); $('dlg').showModal(); $('dlg').querySelector('.dlg-body').scrollTop = 0;
     }
     function renderMidias() {
       const capa = ed.midias.findIndex(m => !m.v), n = ed.midias.length;
@@ -482,10 +496,11 @@
     });
     $('addG').onclick = () => { syncGrupos(); ed.grupos.push({ t: '', obg: false, ops: [{ n: '', p: 0 }] }); renderGrupos(); };
     $('cancelar').onclick = () => $('dlg').close();
+    $('xProd').onclick = () => $('dlg').close();
 
     $('fProd').addEventListener('submit', async e => {
       e.preventDefault(); syncGrupos();
-      const err = m => $('errP').textContent = m, nome = F.nome.value.trim();
+      const err = m => { $('errP').textContent = m; if (m) $('errP').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, nome = F.nome.value.trim();
       if (nome.length < 2) return err('Informe o nome do produto.');
       if (!F.cat.value) return err('Escolha uma categoria.');
       if (!ed.grupos.length) return err('Adicione ao menos 1 grupo de opções.');
@@ -594,7 +609,7 @@
     /* ===== Abas e login ===== */
     $('abas').addEventListener('click', e => {
       const a = e.target.dataset.aba; if (!a) return;
-      aba = a;
+      aba = a; window.scrollTo({ top: 0 });
       document.querySelectorAll('#abas .cat').forEach(b => b.classList.toggle('ativo', b.dataset.aba === a));
       $('abaDash').hidden = a !== 'dash'; $('abaPedidos').hidden = a !== 'pedidos';
       $('abaProdutos').hidden = a !== 'produtos'; $('abaAgenda').hidden = a !== 'agenda';
