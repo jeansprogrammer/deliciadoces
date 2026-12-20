@@ -45,8 +45,8 @@ const carManual = p => {
   if (!n) return foto('', p.nome);
   return `<div class="ph car-man" role="region" aria-roledescription="carrossel" aria-label="Fotos e vídeos de ${esc(p.nome)}">
     <div class="car-track" tabindex="0">${L.map((m, i) => `<div class="car-s">${m.v
-      ? `<video src="${esc(m.u)}" muted loop playsinline preload="metadata" ${falha}></video>`
-      : `<img src="${esc(m.u)}" alt="${esc(p.nome)}${n > 1 ? ' ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''} ${falha}>`}</div>`).join('')}</div>
+    ? `<video src="${esc(m.u)}" muted loop playsinline preload="metadata" ${falha}></video>`
+    : `<img src="${esc(m.u)}" alt="${esc(p.nome)}${n > 1 ? ' ' + (i + 1) : ''}" ${i ? 'loading="lazy"' : ''} ${falha}>`}</div>`).join('')}</div>
     ${n > 1 ? '<button type="button" class="car-btn car-prev" aria-label="Anterior">‹</button><button type="button" class="car-btn car-next" aria-label="Próximo">›</button>' : ''}${pontos(n)}</div>`;
 };
 function iniciaCar(root) {
@@ -104,12 +104,29 @@ async function dados() {
     const rc = await fetch(`${SB}/rest/v1/categorias?select=nome&order=ordem,id`, { headers: { apikey: SBK } });
     if (rc.ok) { const cs = (await rc.json()).map(x => x.nome); if (cs.length) d.cfg.cats = cs; }
   } catch { }
+  try {
+    const hoje = new Date().toLocaleDateString('en-CA');
+    const h = { headers: { apikey: SBK } };
+    const [ra, rf] = await Promise.all([
+      fetch(`${SB}/rest/v1/agenda?select=abre,fecha,dias&id=eq.1`, h),
+      fetch(`${SB}/rest/v1/folgas?select=inicio,fim,motivo&fim=gte.${hoje}&order=inicio`, h)
+    ]);
+    if (ra.ok) { const [a] = await ra.json(); if (a) d.cfg.horario = { abre: a.abre.slice(0, 5), fecha: a.fecha.slice(0, 5), dias: a.dias }; }
+    d.cfg.folgas = rf.ok ? await rf.json() : [];
+  } catch { d.cfg.folgas = []; }
   sessionStorage.setItem('dd_dados', JSON.stringify({ t: Date.now(), d }));
   return d;
 }
 
 /* ===== UI comum ===== */
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+
+const hm = v => typeof v === 'number' ? `${String(v).padStart(2, '0')}:00` : String(v).slice(0, 5);
+const diaFechado = (cfg, k) => { // k = 'AAAA-MM-DD'
+  if (!cfg.horario.dias.includes(new Date(k + 'T12:00:00').getDay())) return 'Não trabalhamos nesse dia da semana.';
+  const f = (cfg.folgas || []).find(f => f.inicio <= k && k <= f.fim);
+  return f ? `Estaremos de folga nesse dia${f.motivo ? ' (' + f.motivo + ')' : ''}.` : '';
+};
 
 /* ===== Voo até o carrinho ===== */
 function voar(el) {
@@ -145,9 +162,11 @@ function barra() {
 }
 function status(cfg) {
   const el = $('status'); if (!el) return;
-  const d = new Date(), h = d.getHours(), { abre, fecha, dias } = cfg.horario;
-  const ok = dias.includes(d.getDay()) && h >= abre && h < fecha;
-  el.textContent = ok ? '● Aberto agora' : '● Fechado · aceitando encomendas';
+  const d = new Date(), hoje = d.toLocaleDateString('en-CA'), agora = d.toTimeString().slice(0, 5);
+  const { abre, fecha, dias } = cfg.horario;
+  const folga = (cfg.folgas || []).some(f => f.inicio <= hoje && hoje <= f.fim);
+  const ok = !folga && dias.includes(d.getDay()) && agora >= hm(abre) && agora < hm(fecha);
+  el.textContent = ok ? '● Aberto agora' : folga ? '● Folga hoje · aceitando encomendas' : '● Fechado · aceitando encomendas';
   el.className = 'status ' + (ok ? 'aberto' : 'fechado');
 }
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: .1 });
@@ -289,7 +308,7 @@ function renderRef() {
   const b = $('refBox'); if (!b) return;
   b.innerHTML = bolo.enviando ? '<p style="font-size:.875rem;color:var(--cinza)">Enviando foto...</p>'
     : bolo.ref ? `<div class="refprev"><img src="${esc(bolo.refPrev || bolo.ref)}" alt="Foto de referência"><button type="button" class="rm" onclick="tiraRef()">Remover foto</button></div>`
-    : `<label class="btn btn-sec refbtn">📷 Anexar foto de referência<input type="file" accept="image/*" hidden onchange="enviaRef(this)"></label>`;
+      : `<label class="btn btn-sec refbtn">📷 Anexar foto de referência<input type="file" accept="image/*" hidden onchange="enviaRef(this)"></label>`;
 }
 function tiraRef() { bolo.ref = bolo.refPrev = ''; renderRef(); }
 async function enviaRef(inp) {
@@ -370,8 +389,8 @@ function renderBolo() {
   else if (s.k === 'data') {
     const min = new Date(); min.setDate(min.getDate() + D.cfg.antecedencia);
     corpo = `<label class="campo" for="data">Data *</label>
-    <input type="date" class="inp" id="data" min="${min.toISOString().slice(0, 10)}" value="${bolo.data}" onchange="bolo.data=this.value;desenhaBolo()">
-    <label class="campo" for="hora">Horário *</label><input type="time" class="inp" id="hora" min="08:00" max="20:00" value="${bolo.hora}">`;
+    <input type="date" class="inp" id="data" min="${min.toISOString().slice(0, 10)}" value="${bolo.data}" onchange="bolo.data=this.value;desenhaBolo();$('errB').textContent=diaFechado(D.cfg,this.value)">
+    <label class="campo" for="hora">Horário *</label><input type="time" class="inp" id="hora" min="${hm(D.cfg.horario.abre)}" max="${hm(D.cfg.horario.fecha)}"   */ value="${bolo.hora}">`;
   } else corpo = `<div class="ops">${s.ops.map((o, i) => {
     const sel = s.max ? bolo.sel[s.k].includes(i) : bolo.sel[s.k] === i;
     return `<button class="op ${sel ? 'sel' : ''}" onclick="escolheBolo('${s.k}',${i})" aria-pressed="${sel}">
@@ -409,6 +428,9 @@ function avancaBolo() {
   if (s.k === 'data') {
     if (!bolo.data || !bolo.hora) return err('Informe data e horário.');
     if (bolo.data < $('data').min) return err(`Mínimo de ${D.cfg.antecedencia} dias de antecedência.`);
+    const fe = diaFechado(D.cfg, bolo.data); if (fe) return err(fe);
+    const { abre, fecha } = D.cfg.horario;
+    if (bolo.hora < hm(abre) || bolo.hora > hm(fecha)) return err(`Escolha um horário entre ${hm(abre)} e ${hm(fecha)}.`);
     if (Cart.get().filter(i => i.bolo).length >= MAX_QTD) return err(`Limite de ${MAX_QTD} bolos por pedido.`);
     const o = k => D.bolo.find(x => x.k === k).ops, sl = bolo.sel;
     Cart.add({

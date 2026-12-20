@@ -57,6 +57,21 @@ function calcBolo(b = {}) {
   };
 }
 
+async function checarAgenda(itens) {
+  const datas = itens.filter(i => i.bolo && /^\d{4}-\d{2}-\d{2}$/.test(i.bolo.data)).map(i => i.bolo.data);
+  if (!datas.length) return;
+  const [[a], folgas] = await Promise.all([
+    sb('agenda?id=eq.1&select=dias'),
+    sb(`folgas?select=inicio,fim&fim=gte.${[...datas].sort()[0]}`)
+  ]);
+  const dias = a?.dias ?? CFG.horario.dias;
+  for (const k of datas) {
+    const br = k.split('-').reverse().join('/');
+    if (!dias.includes(new Date(k + 'T12:00:00').getDay())) fail(`Não trabalhamos no dia ${br}.`);
+    if (folgas.some(f => f.inicio <= k && k <= f.fim)) fail(`Estaremos de folga no dia ${br}.`);
+  }
+}
+
 async function criarPedido(body = {}) {
   const { itens, cliente = {}, entrega, pagamento } = body;
   if (!Array.isArray(itens) || !itens.length || itens.length > 50) fail('Carrinho vazio.');
@@ -68,6 +83,7 @@ async function criarPedido(body = {}) {
   if (!/^\d{10,11}$/.test(c.tel.replace(/\D/g, ''))) fail('WhatsApp inválido.');
   if (entrega === 'entrega' && (!c.end || !c.bairro)) fail('Informe endereço e bairro.');
 
+  await checarAgenda(itens);
   const ids = [...new Set(itens.filter(i => !i.bolo).map(i => Number(i.id)).filter(Number.isInteger))];
   const prods = ids.length ? await sb(`produtos?ativo=eq.true&id=in.(${ids.join(',')})`) : [];
   const map = Object.fromEntries(prods.map(p => [p.id, p]));

@@ -1,170 +1,239 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex">
-<title>Painel | Delícia Doces</title>
-<link rel="icon" type="image/png" href="/public/logo-circular.png?v=2">
-<link rel="shortcut icon" href="/public/logo-circular.png?v=2">
-<link rel="apple-touch-icon" href="/public/logo-circular.png?v=2"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel | Delícia Doces</title>
+  <link rel="icon" type="image/png" href="/public/logo-circular.png?v=2">
+  <link rel="shortcut icon" href="/public/logo-circular.png?v=2">
+  <link rel="apple-touch-icon" href="/public/logo-circular.png?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    /* Mídias do produto */
+    .midias{display:flex;flex-wrap:wrap;gap:8px}
+    .mid{position:relative;width:104px;height:104px;border-radius:12px;overflow:hidden;border:1px solid var(--borda);background:var(--cta-cl)}
+    .mid img,.mid video{width:100%;height:100%;object-fit:cover;display:block}
+    .mid .cv,.mid .tp{position:absolute;top:4px;font-size:.7rem;font-weight:600;color:#fff;background:var(--escuro);padding:1px 6px;border-radius:6px}
+    .mid .cv{left:4px}.mid .tp{right:4px}
+    .mid .acs{position:absolute;left:0;right:0;bottom:0;display:flex;background:rgba(35,26,38,.7)}
+    .mid .acs button{flex:1;min-height:32px;background:none;color:#fff;font-size:1rem}
+    .mid .acs button:disabled{opacity:.3;cursor:default}
+    /* Agenda */
+    .dias{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+    .dias .cat{min-width:64px;justify-content:center}
+    .agrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:560px){.agrid{grid-template-columns:1fr}}
+  </style>
 </head>
+
 <body>
-<header><div class="container head">
-  <img src="public/logo.png" alt="Delícia Doces">
-  <button class="btn btn-sec" id="sair" hidden style="min-height:40px;padding:0 16px">Sair</button>
-</div></header>
-
-<main class="pagina painel">
-  <form class="box" id="login" hidden>
-    <h1>Acesso da Jamile</h1>
-    <label class="campo" for="email">E-mail</label><input class="inp" id="email" type="email" required autocomplete="username">
-    <label class="campo" for="senha">Senha</label><input class="inp" id="senha" type="password" required autocomplete="current-password">
-    <div class="erro" id="errL"></div>
-    <button class="btn btn-full" id="entrar" style="margin-top:8px">Entrar</button>
-  </form>
-
-  <section id="app" hidden>
-    <nav class="abas" id="abas">
-      <button class="cat ativo" data-aba="dash">📊 Dashboard</button>
-      <button class="cat" data-aba="pedidos">📋 Pedidos</button>
-      <button class="cat" data-aba="produtos">🧁 Produtos</button>
-    </nav>
-
-    <div id="abaDash">
-      <div class="topo"><h1>Vendas</h1>
-        <div class="filtros" id="periodos" style="margin:0">
-          <button class="cat ativo" data-p="7">7 dias</button><button class="cat" data-p="30">30 dias</button><button class="cat" data-p="90">90 dias</button>
-        </div>
-      </div>
-      <div id="dash"><p class="load">Carregando...</p></div>
+  <header>
+    <div class="container head">
+      <img src="/public/logo.png" alt="Delícia Doces">
+      <button class="btn btn-sec" id="sair" hidden style="min-height:40px;padding:0 16px">Sair</button>
     </div>
+  </header>
 
-    <div id="abaPedidos" hidden>
-      <h1>Pedidos</h1>
-      <div class="filtros" id="filtros"></div>
-      <div id="lista"><p class="load">Carregando...</p></div>
-    </div>
-
-    <div id="abaProdutos" hidden>
-      <div class="topo"><h1>Produtos</h1>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-sec" id="gerCats">🏷️ Categorias</button>
-          <button class="btn" id="novo">+ Novo produto</button>
-        </div>
-      </div>
-      <input type="search" class="busca" id="buscaP" placeholder="🔍 Buscar produto..." aria-label="Buscar produto">
-      <div id="listaP"><p class="load">Carregando...</p></div>
-    </div>
-  </section>
-</main>
-
-<!-- Produto -->
-<dialog class="dlg" id="dlg">
-  <form id="fProd" novalidate>
-    <h2 id="dlgT" style="color:var(--brand)">Produto</h2>
-    <label class="campo">Foto</label>
-    <div class="ph fprev" id="fPrev"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <label class="btn btn-sec" style="cursor:pointer">📷 Escolher foto<input type="file" id="fFoto" accept="image/*" hidden></label>
-      <button type="button" class="btn btn-sec" id="rmFoto">Remover foto</button>
-    </div>
-    <label class="campo" for="fNome">Nome *</label>
-    <input class="inp" id="fNome" name="nome" maxlength="80" required>
-    <label class="campo" for="fCat">Categoria *</label>
-    <select id="fCat" name="cat"></select>
-    <label class="campo" for="fDesc">Descrição</label>
-    <textarea id="fDesc" name="descricao" rows="3" maxlength="300"></textarea>
-    <div style="display:flex;gap:16px;align-items:end">
-      <div style="flex:1"><label class="campo" for="fOrdem">Ordem de exibição</label>
-        <input class="inp" id="fOrdem" name="ordem" type="number" step="1"></div>
-      <label class="chk" style="min-height:48px"><input type="checkbox" name="ativo"> Visível para clientes</label>
-    </div>
-    <h3 style="margin-top:24px">Opções e preços</h3>
-    <p class="meta" style="font-size:.875rem">Ex.: grupo "Tamanho" com as opções "Unidade – R$ 5" e "Caixa c/ 6 – R$ 28". Nos grupos seguintes, o preço é somado (use 0 para incluso).</p>
-    <div id="grupos"></div>
-    <button type="button" class="btn btn-sec btn-full" id="addG">+ Grupo de opções</button>
-    <div class="erro" id="errP"></div>
-    <div class="dlg-foot">
-      <button type="button" class="rm" id="excluir" style="margin-right:auto">Excluir</button>
-      <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
-      <button class="btn" id="salvar">Salvar</button>
-    </div>
-  </form>
-</dialog>
-
-<!-- Categorias -->
-<dialog class="dlg" id="dlgC">
-  <div style="padding:24px">
-    <h2 style="color:var(--brand);margin-bottom:16px">Categorias</h2>
-    <div id="listaC"></div>
-    <form id="fNovaC" class="orow" style="margin-top:16px">
-      <input class="inp" id="novaC" maxlength="30" placeholder="Nova categoria (ex: Páscoa)" aria-label="Nova categoria">
-      <button class="btn">Adicionar</button>
+  <main class="pagina painel">
+    <form class="box" id="login" hidden>
+      <h1>Acesso da Jamile</h1>
+      <label class="campo" for="email">E-mail</label><input class="inp" id="email" type="email" required
+        autocomplete="username">
+      <label class="campo" for="senha">Senha</label><input class="inp" id="senha" type="password" required
+        autocomplete="current-password">
+      <div class="erro" id="errL"></div>
+      <button class="btn btn-full" id="entrar" style="margin-top:8px">Entrar</button>
     </form>
-    <div style="text-align:right;margin-top:16px"><button class="btn btn-sec" id="fecharC">Fechar</button></div>
-  </div>
-</dialog>
 
-<div class="toast" id="toast" role="status"></div>
+    <section id="app" hidden>
+      <nav class="abas" id="abas">
+        <button class="cat ativo" data-aba="dash">📊 Dashboard</button>
+        <button class="cat" data-aba="pedidos">📋 Pedidos</button>
+        <button class="cat" data-aba="produtos">🧁 Produtos</button>
+        <button class="cat" data-aba="agenda">🗓️ Agenda</button>
+      </nav>
 
-<script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const sb = createClient('https://rwtncpmpqmjnpulgvrqu.supabase.co', 'sb_publishable_8MFfK01yehLPg8z0XJ3X3g_MrGZhjnJ');
+      <div id="abaDash">
+        <div class="topo">
+          <h1>Vendas</h1>
+          <div class="filtros" id="periodos" style="margin:0">
+            <button class="cat ativo" data-p="7">7 dias</button><button class="cat" data-p="30">30 dias</button><button
+              class="cat" data-p="90">90 dias</button>
+          </div>
+        </div>
+        <div id="dash">
+          <p class="load">Carregando...</p>
+        </div>
+      </div>
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const lk = s => esc(s).replace(/https:\/\/rwtncpmpqmjnpulgvrqu\.supabase\.co\/storage\/v1\/object\/public\/referencias\/[\w.-]+/g,
-  u => `<a href="${u}" target="_blank" rel="noopener"><img class="refimg" src="${u}" alt="Referência"></a>`);
-const R = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const RS = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const STATUS = ['Novo', 'Em preparo', 'Saiu para entrega', 'Pronto p/ retirada', 'Concluído', 'Cancelado'];
-const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
-let filtro = 'Ativos', pedidos = [], canal = null, aba = 'dash';
+      <div id="abaPedidos" hidden>
+        <h1>Pedidos</h1>
+        <div class="filtros" id="filtros"></div>
+        <div id="lista">
+          <p class="load">Carregando...</p>
+        </div>
+      </div>
 
-/* ===== DASHBOARD ===== */
-let periodo = 7;
-const dia = d => new Date(d).toLocaleDateString('en-CA'); // AAAA-MM-DD no fuso local
-async function carregarDash() {
-  const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (periodo - 1));
-  const { data, error } = await sb.from('pedidos').select('criado_em,status,itens,total_cents,entrega,pagamento')
-    .gte('criado_em', desde.toISOString()).order('criado_em');
-  if (error) return $('dash').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar vendas</h2><button class="btn" id="tentarD">Tentar novamente</button></div>`;
-  renderDash(data, desde);
-}
-function barrasH(lista, fmt) {
-  if (!lista.length) return '<p class="meta">Sem dados no período.</p>';
-  const max = Math.max(...lista.map(x => x.v));
-  return lista.map((x, i) => `<div class="hb" style="--i:${i}">
+      <div id="abaProdutos" hidden>
+        <div class="topo">
+          <h1>Produtos</h1>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sec" id="gerCats">🏷️ Categorias</button>
+            <button class="btn" id="novo">+ Novo produto</button>
+          </div>
+        </div>
+        <input type="search" class="busca" id="buscaP" placeholder="🔍 Buscar produto..." aria-label="Buscar produto">
+        <div id="listaP">
+          <p class="load">Carregando...</p>
+        </div>
+      </div>
+
+      <div id="abaAgenda" hidden>
+        <h1>Agenda</h1>
+        <div id="agErro" hidden></div>
+
+        <form class="box" id="fAg">
+          <h3>Dias e horário de trabalho</h3>
+          <label class="campo">Dias em que você trabalha</label>
+          <div class="dias" id="agDias"></div>
+          <div class="agrid">
+            <div><label class="campo" for="agAbre">Abre às</label><input class="inp" type="time" id="agAbre" required></div>
+            <div><label class="campo" for="agFecha">Fecha às</label><input class="inp" type="time" id="agFecha" required></div>
+          </div>
+          <p class="meta" style="font-size:.875rem;margin-top:8px">Aparece no site como "Aberto agora" ou "Fechado" e limita a data e a hora dos bolos.</p>
+          <button class="btn" id="agSalvar" style="margin-top:16px">Salvar horários</button>
+        </form>
+
+        <form class="box" id="fFolga">
+          <h3>Marcar folga</h3>
+          <div class="agrid">
+            <div><label class="campo" for="fgIni">Primeiro dia *</label><input class="inp" type="date" id="fgIni" required></div>
+            <div><label class="campo" for="fgFim">Último dia</label><input class="inp" type="date" id="fgFim"></div>
+          </div>
+          <p class="meta" style="font-size:.875rem;margin-top:4px">Para folgar um dia só, deixe o último dia em branco.</p>
+          <label class="campo" for="fgMot">Motivo (opcional)</label>
+          <input class="inp" id="fgMot" maxlength="60" placeholder="Ex: Viagem, feriado, férias">
+          <button class="btn" style="margin-top:16px">Adicionar folga</button>
+        </form>
+
+        <h3 style="margin:24px 0 8px">Próximas folgas</h3>
+        <div id="listaF"><p class="load">Carregando...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Produto -->
+  <dialog class="dlg" id="dlg">
+    <form id="fProd" novalidate>
+      <h2 id="dlgT" style="color:var(--brand)">Produto</h2>
+      <label class="campo">Fotos e vídeos</label>
+      <p class="meta" style="font-size:.875rem;margin-bottom:8px">A 1ª foto é a capa do cardápio. Fotos até 3 MB e
+        vídeos até 30 MB (MP4, MOV ou WebM). Use ‹ › para mudar a ordem.</p>
+      <div id="fMidias" class="midias"></div>
+      <label class="btn btn-sec" style="cursor:pointer;margin-top:8px">📷 Adicionar foto ou vídeo
+        <input type="file" id="fFoto" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden>
+      </label>
+      <label class="campo" for="fNome">Nome *</label>
+      <input class="inp" id="fNome" name="nome" maxlength="80" required>
+      <label class="campo" for="fCat">Categoria *</label>
+      <select id="fCat" name="cat"></select>
+      <label class="campo" for="fDesc">Descrição</label>
+      <textarea id="fDesc" name="descricao" rows="3" maxlength="300"></textarea>
+      <div style="display:flex;gap:16px;align-items:end">
+        <div style="flex:1"><label class="campo" for="fOrdem">Ordem de exibição</label>
+          <input class="inp" id="fOrdem" name="ordem" type="number" step="1">
+        </div>
+        <label class="chk" style="min-height:48px"><input type="checkbox" name="ativo"> Visível para clientes</label>
+      </div>
+      <h3 style="margin-top:24px">Opções e preços</h3>
+      <p class="meta" style="font-size:.875rem">Ex.: grupo "Tamanho" com as opções "Unidade – R$ 5" e "Caixa c/ 6 – R$
+        28". Nos grupos seguintes, o preço é somado (use 0 para incluso).</p>
+      <div id="grupos"></div>
+      <button type="button" class="btn btn-sec btn-full" id="addG">+ Grupo de opções</button>
+      <div class="erro" id="errP"></div>
+      <div class="dlg-foot">
+        <button type="button" class="rm" id="excluir" style="margin-right:auto">Excluir</button>
+        <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
+        <button class="btn" id="salvar">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Categorias -->
+  <dialog class="dlg" id="dlgC">
+    <div style="padding:24px">
+      <h2 style="color:var(--brand);margin-bottom:16px">Categorias</h2>
+      <div id="listaC"></div>
+      <form id="fNovaC" class="orow" style="margin-top:16px">
+        <input class="inp" id="novaC" maxlength="30" placeholder="Nova categoria (ex: Páscoa)"
+          aria-label="Nova categoria">
+        <button class="btn">Adicionar</button>
+      </form>
+      <div style="text-align:right;margin-top:16px"><button class="btn btn-sec" id="fecharC">Fechar</button></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    const sb = createClient('https://rwtncpmpqmjnpulgvrqu.supabase.co', 'sb_publishable_8MFfK01yehLPg8z0XJ3X3g_MrGZhjnJ');
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const lk = s => esc(s).replace(/https:\/\/rwtncpmpqmjnpulgvrqu\.supabase\.co\/storage\/v1\/object\/public\/referencias\/[\w.-]+/g,
+      u => `<a href="${u}" target="_blank" rel="noopener"><img class="refimg" src="${u}" alt="Referência"></a>`);
+    const R = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const RS = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const STATUS = ['Novo', 'Em preparo', 'Saiu para entrega', 'Pronto p/ retirada', 'Concluído', 'Cancelado'];
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+    let filtro = 'Ativos', pedidos = [], canal = null, aba = 'dash';
+
+    /* ===== DASHBOARD ===== */
+    let periodo = 7;
+    const dia = d => new Date(d).toLocaleDateString('en-CA'); // AAAA-MM-DD no fuso local
+    async function carregarDash() {
+      const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (periodo - 1));
+      const { data, error } = await sb.from('pedidos').select('criado_em,status,itens,total_cents,entrega,pagamento')
+        .gte('criado_em', desde.toISOString()).order('criado_em');
+      if (error) return $('dash').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar vendas</h2><button class="btn" id="tentarD">Tentar novamente</button></div>`;
+      renderDash(data, desde);
+    }
+    function barrasH(lista, fmt) {
+      if (!lista.length) return '<p class="meta">Sem dados no período.</p>';
+      const max = Math.max(...lista.map(x => x.v));
+      return lista.map((x, i) => `<div class="hb" style="--i:${i}">
     <div class="hb-t"><span>${esc(x.n)}</span><b>${fmt(x)}</b></div>
     <div class="hb-b"><i style="--w:${(x.v / max * 100).toFixed(1)}%"></i></div></div>`).join('');
-}
-function renderDash(ps, desde) {
-  const ok = ps.filter(p => p.status !== 'Cancelado'), canc = ps.length - ok.length;
-  const fat = ok.reduce((s, p) => s + (p.total_cents || 0), 0), n = ok.length;
-  const hk = dia(new Date()), hoje = ok.filter(p => dia(p.criado_em) === hk);
-  const fatHoje = hoje.reduce((s, p) => s + (p.total_cents || 0), 0);
+    }
+    function renderDash(ps, desde) {
+      const ok = ps.filter(p => p.status !== 'Cancelado'), canc = ps.length - ok.length;
+      const fat = ok.reduce((s, p) => s + (p.total_cents || 0), 0), n = ok.length;
+      const hk = dia(new Date()), hoje = ok.filter(p => dia(p.criado_em) === hk);
+      const fatHoje = hoje.reduce((s, p) => s + (p.total_cents || 0), 0);
 
-  const dias = [];
-  for (let i = 0; i < periodo; i++) { const d = new Date(desde); d.setDate(d.getDate() + i); dias.push({ k: dia(d), d, v: 0, q: 0 }); }
-  const idx = Object.fromEntries(dias.map((d, i) => [d.k, i]));
-  ok.forEach(p => { const x = dias[idx[dia(p.criado_em)]]; if (x) { x.v += p.total_cents || 0; x.q++; } });
-  const maxD = Math.max(1, ...dias.map(d => d.v)), melhor = dias.reduce((a, b) => b.v > a.v ? b : a, dias[0]);
-  const passo = periodo > 30 ? 14 : periodo > 7 ? 5 : 1;
+      const dias = [];
+      for (let i = 0; i < periodo; i++) { const d = new Date(desde); d.setDate(d.getDate() + i); dias.push({ k: dia(d), d, v: 0, q: 0 }); }
+      const idx = Object.fromEntries(dias.map((d, i) => [d.k, i]));
+      ok.forEach(p => { const x = dias[idx[dia(p.criado_em)]]; if (x) { x.v += p.total_cents || 0; x.q++; } });
+      const maxD = Math.max(1, ...dias.map(d => d.v)), melhor = dias.reduce((a, b) => b.v > a.v ? b : a, dias[0]);
+      const passo = periodo > 30 ? 14 : periodo > 7 ? 5 : 1;
 
-  const prod = {};
-  ok.forEach(p => (p.itens || []).forEach(i => { const x = prod[i.nome] ??= { n: i.nome, v: 0, r: 0 }; x.v += i.qtd; x.r += i.unit * i.qtd; }));
-  const top = Object.values(prod).sort((a, b) => b.v - a.v).slice(0, 5);
+      const prod = {};
+      ok.forEach(p => (p.itens || []).forEach(i => { const x = prod[i.nome] ??= { n: i.nome, v: 0, r: 0 }; x.v += i.qtd; x.r += i.unit * i.qtd; }));
+      const top = Object.values(prod).sort((a, b) => b.v - a.v).slice(0, 5);
 
-  const cont = k => Object.entries(ok.reduce((m, p) => (m[p[k] || '—'] = (m[p[k] || '—'] || 0) + 1, m), {})).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v);
-  const pags = cont('pagamento'), ent = cont('entrega').map(x => ({ ...x, n: x.n === 'entrega' ? '🛵 Entrega' : '🏠 Retirada' }));
-  const horas = Array(24).fill(0); ok.forEach(p => horas[new Date(p.criado_em).getHours()]++);
-  const pico = n ? horas.indexOf(Math.max(...horas)) : null;
-  const pct = x => `${x.v} · ${Math.round(x.v / n * 100)}%`;
+      const cont = k => Object.entries(ok.reduce((m, p) => (m[p[k] || '—'] = (m[p[k] || '—'] || 0) + 1, m), {})).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v);
+      const pags = cont('pagamento'), ent = cont('entrega').map(x => ({ ...x, n: x.n === 'entrega' ? '🛵 Entrega' : '🏠 Retirada' }));
+      const horas = Array(24).fill(0); ok.forEach(p => horas[new Date(p.criado_em).getHours()]++);
+      const pico = n ? horas.indexOf(Math.max(...horas)) : null;
+      const pct = x => `${x.v} · ${Math.round(x.v / n * 100)}%`;
 
-  $('dash').innerHTML = `
+      $('dash').innerHTML = `
   <div class="kpis">
     <div class="kpi" style="--i:0"><small>Faturamento</small><b data-n="${fat}" data-m="1">R$ 0,00</b><span>${periodo} dias</span></div>
     <div class="kpi" style="--i:1"><small>Pedidos</small><b data-n="${n}">0</b><span>${canc ? canc + ' cancelado(s)' : 'nenhum cancelado'}</span></div>
@@ -186,35 +255,37 @@ function renderDash(ps, desde) {
     <div class="box dcard"><h3>⏰ Horário de pico</h3>
       ${pico === null ? '<p class="meta">Sem dados no período.</p>' : `<p class="pico">${String(pico).padStart(2, '0')}h–${String(pico + 1).padStart(2, '0')}h</p><p class="meta">${horas[pico]} pedido(s) nesse horário</p>`}</div>
   </div>`;
-  $('dash').querySelectorAll('[data-n]').forEach(contar);
-}
-function contar(el) {
-  const alvo = +el.dataset.n, f = el.dataset.m ? R : v => Math.round(v).toLocaleString('pt-BR');
-  if (RM || !alvo) return el.textContent = f(alvo);
-  const t0 = performance.now(), dur = 900;
-  const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    el.textContent = f(el.dataset.m ? Math.round(alvo * e) : alvo * e); if (k < 1) requestAnimationFrame(passo); };
-  requestAnimationFrame(passo);
-}
-$('periodos').addEventListener('click', e => {
-  const p = +e.target.dataset.p; if (!p) return;
-  periodo = p; document.querySelectorAll('#periodos .cat').forEach(b => b.classList.toggle('ativo', +b.dataset.p === p));
-  carregarDash();
-});
-$('dash').addEventListener('click', e => { if (e.target.id === 'tentarD') carregarDash(); });
+      $('dash').querySelectorAll('[data-n]').forEach(contar);
+    }
+    function contar(el) {
+      const alvo = +el.dataset.n, f = el.dataset.m ? R : v => Math.round(v).toLocaleString('pt-BR');
+      if (RM || !alvo) return el.textContent = f(alvo);
+      const t0 = performance.now(), dur = 900;
+      const passo = t => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = f(el.dataset.m ? Math.round(alvo * e) : alvo * e); if (k < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    }
+    $('periodos').addEventListener('click', e => {
+      const p = +e.target.dataset.p; if (!p) return;
+      periodo = p; document.querySelectorAll('#periodos .cat').forEach(b => b.classList.toggle('ativo', +b.dataset.p === p));
+      carregarDash();
+    });
+    $('dash').addEventListener('click', e => { if (e.target.id === 'tentarD') carregarDash(); });
 
-/* ===== PEDIDOS ===== */
-async function carregar() {
-  const { data, error } = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).limit(200);
-  if (error) return $('lista').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar pedidos</h2><button class="btn" id="tentar">Tentar novamente</button></div>`;
-  pedidos = data; render();
-}
-function render() {
-  $('filtros').innerHTML = ['Ativos', 'Todos', ...STATUS].map(f => `<button class="cat ${f === filtro ? 'ativo' : ''}" data-f="${f}">${f}</button>`).join('');
-  const lista = pedidos.filter(p => filtro === 'Todos' || (filtro === 'Ativos' ? !['Concluído', 'Cancelado'].includes(p.status) : p.status === filtro));
-  $('lista').innerHTML = lista.length ? lista.map(p => {
-    const c = p.cliente || {}, tel = String(c.tel || '').replace(/\D/g, '');
-    return `<div class="ped ${p.status === 'Novo' ? 'Novo' : ''}">
+    /* ===== PEDIDOS ===== */
+    async function carregar() {
+      const { data, error } = await sb.from('pedidos').select('*').order('criado_em', { ascending: false }).limit(200);
+      if (error) return $('lista').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar pedidos</h2><button class="btn" id="tentar">Tentar novamente</button></div>`;
+      pedidos = data; render();
+    }
+    function render() {
+      $('filtros').innerHTML = ['Ativos', 'Todos', ...STATUS].map(f => `<button class="cat ${f === filtro ? 'ativo' : ''}" data-f="${f}">${f}</button>`).join('');
+      const lista = pedidos.filter(p => filtro === 'Todos' || (filtro === 'Ativos' ? !['Concluído', 'Cancelado'].includes(p.status) : p.status === filtro));
+      $('lista').innerHTML = lista.length ? lista.map(p => {
+        const c = p.cliente || {}, tel = String(c.tel || '').replace(/\D/g, '');
+        return `<div class="ped ${p.status === 'Novo' ? 'Novo' : ''}">
       <b>Pedido #${p.id}</b> <span class="meta">· ${new Date(p.criado_em).toLocaleString('pt-BR')}</span>
       <ul>${p.itens.map(i => `<li><b>${i.qtd}x ${esc(i.nome)}</b> (${R(Math.round(i.unit * i.qtd * 100))})<br><small>${i.det.map(lk).join(' · ')}</small></li>`).join('')}</ul>
       <p class="meta">👤 ${esc(c.nome)} · <a href="https://wa.me/55${tel}" target="_blank" rel="noopener" style="color:var(--cta)">${esc(c.tel)}</a></p>
@@ -222,124 +293,157 @@ function render() {
       <p class="meta">💳 ${esc(p.pagamento)}${p.troco ? ' · troco p/ ' + esc(p.troco) : ''} · <b class="preco">${R(p.total_cents)}</b></p>
       <select class="inp" style="margin-top:8px" data-id="${p.id}" aria-label="Status">${STATUS.map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
     </div>`;
-  }).join('') : `<div class="estado"><div>📭</div><h2>Nenhum pedido aqui</h2><p>Os novos pedidos aparecem automaticamente.</p></div>`;
-}
-$('filtros').addEventListener('click', e => { if (e.target.dataset.f) { filtro = e.target.dataset.f; render(); } });
-$('lista').addEventListener('click', e => { if (e.target.id === 'tentar') carregar(); });
-$('lista').addEventListener('change', async e => {
-  const id = e.target.dataset.id; if (!id) return;
-  e.target.disabled = true;
-  const { error } = await sb.from('pedidos').update({ status: e.target.value }).eq('id', id);
-  if (error) { e.target.disabled = false; return toast('Erro ao atualizar'); }
-  pedidos.find(p => p.id == id).status = e.target.value; render(); toast('Status atualizado');
-});
-function tempoReal() {
-  if (canal) return;
-  canal = sb.channel('pedidos').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, ({ new: p }) => {
-    pedidos.unshift(p); render(); toast(`🔔 Novo pedido #${p.id}!`);
-    if (aba === 'dash') carregarDash();
-    if (navigator.vibrate) navigator.vibrate(300);
-  }).subscribe();
-}
+      }).join('') : `<div class="estado"><div>📭</div><h2>Nenhum pedido aqui</h2><p>Os novos pedidos aparecem automaticamente.</p></div>`;
+    }
+    $('filtros').addEventListener('click', e => { if (e.target.dataset.f) { filtro = e.target.dataset.f; render(); } });
+    $('lista').addEventListener('click', e => { if (e.target.id === 'tentar') carregar(); });
+    $('lista').addEventListener('change', async e => {
+      const id = e.target.dataset.id; if (!id) return;
+      e.target.disabled = true;
+      const { error } = await sb.from('pedidos').update({ status: e.target.value }).eq('id', id);
+      if (error) { e.target.disabled = false; return toast('Erro ao atualizar'); }
+      pedidos.find(p => p.id == id).status = e.target.value; render(); toast('Status atualizado');
+    });
+    function tempoReal() {
+      if (canal) return;
+      canal = sb.channel('pedidos').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, ({ new: p }) => {
+        pedidos.unshift(p); render(); toast(`🔔 Novo pedido #${p.id}!`);
+        if (aba === 'dash') carregarDash();
+        if (navigator.vibrate) navigator.vibrate(300);
+      }).subscribe();
+    }
 
-/* ===== CATEGORIAS ===== */
-let cats = [], CATS = [];
-async function carregarCats() {
-  const { data, error } = await sb.from('categorias').select('*').order('ordem').order('id');
-  if (!error) { cats = data; CATS = data.map(c => c.nome); }
-}
-function renderCatsLista() {
-  $('listaC').innerHTML = cats.length ? cats.map(c => {
-    const q = produtos.filter(p => p.cat === c.nome).length;
-    return `<div class="prow" style="grid-template-columns:1fr auto">
+    /* ===== CATEGORIAS ===== */
+    let cats = [], CATS = [];
+    async function carregarCats() {
+      const { data, error } = await sb.from('categorias').select('*').order('ordem').order('id');
+      if (!error) { cats = data; CATS = data.map(c => c.nome); }
+    }
+    function renderCatsLista() {
+      $('listaC').innerHTML = cats.length ? cats.map(c => {
+        const q = produtos.filter(p => p.cat === c.nome).length;
+        return `<div class="prow" style="grid-template-columns:1fr auto">
       <div class="pinfo"><b>${esc(c.nome)}</b><small>${q} produto(s)</small></div>
       <button class="rm" data-delc="${c.id}">Apagar</button></div>`;
-  }).join('') : '<p class="meta">Nenhuma categoria. Crie a primeira abaixo.</p>';
-}
-$('gerCats').onclick = () => { renderCatsLista(); $('dlgC').showModal(); };
-$('fecharC').onclick = () => $('dlgC').close();
-$('fNovaC').addEventListener('submit', async e => {
-  e.preventDefault();
-  const nome = $('novaC').value.trim();
-  if (nome.length < 2) return toast('Informe o nome da categoria');
-  if (CATS.some(c => c.toLowerCase() === nome.toLowerCase())) return toast('Essa categoria já existe');
-  const ordem = Math.max(0, ...cats.map(c => c.ordem || 0)) + 1;
-  const { error } = await sb.from('categorias').insert({ nome, ordem });
-  if (error) return toast('Erro ao criar categoria');
-  $('novaC').value = ''; await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria criada ✅');
-});
-$('listaC').addEventListener('click', async e => {
-  const id = e.target.dataset.delc; if (!id) return;
-  const c = cats.find(x => x.id == id), q = produtos.filter(p => p.cat === c.nome).length;
-  if (q) return toast(`Mova os ${q} produto(s) de "${c.nome}" para outra categoria antes`);
-  if (!confirm(`Apagar a categoria "${c.nome}"?`)) return;
-  const { error } = await sb.from('categorias').delete().eq('id', id);
-  if (error) return toast('Erro ao apagar');
-  await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria apagada');
-});
+      }).join('') : '<p class="meta">Nenhuma categoria. Crie a primeira abaixo.</p>';
+    }
+    $('gerCats').onclick = () => { renderCatsLista(); $('dlgC').showModal(); };
+    $('fecharC').onclick = () => $('dlgC').close();
+    $('fNovaC').addEventListener('submit', async e => {
+      e.preventDefault();
+      const nome = $('novaC').value.trim();
+      if (nome.length < 2) return toast('Informe o nome da categoria');
+      if (CATS.some(c => c.toLowerCase() === nome.toLowerCase())) return toast('Essa categoria já existe');
+      const ordem = Math.max(0, ...cats.map(c => c.ordem || 0)) + 1;
+      const { error } = await sb.from('categorias').insert({ nome, ordem });
+      if (error) return toast('Erro ao criar categoria');
+      $('novaC').value = ''; await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria criada ✅');
+    });
+    $('listaC').addEventListener('click', async e => {
+      const id = e.target.dataset.delc; if (!id) return;
+      const c = cats.find(x => x.id == id), q = produtos.filter(p => p.cat === c.nome).length;
+      if (q) return toast(`Mova os ${q} produto(s) de "${c.nome}" para outra categoria antes`);
+      if (!confirm(`Apagar a categoria "${c.nome}"?`)) return;
+      const { error } = await sb.from('categorias').delete().eq('id', id);
+      if (error) return toast('Erro ao apagar');
+      await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria apagada');
+    });
 
-/* ===== PRODUTOS ===== */
-let produtos = [], ed = null, buscaP = '', prodCarregados = false;
-const precoMin = p => { const o = p.grupos?.[0]?.ops || []; return o.length ? Math.min(...o.map(x => +x.p || 0)) : 0; };
+    /* ===== PRODUTOS ===== */
+    let produtos = [], ed = null, buscaP = '', prodCarregados = false;
+    const precoMin = p => { const o = p.grupos?.[0]?.ops || []; return o.length ? Math.min(...o.map(x => +x.p || 0)) : 0; };
 
-async function carregarProdutos() {
-  const [{ data, error }] = await Promise.all([sb.from('produtos').select('*').order('ordem').order('id'), carregarCats()]);
-  if (error) return $('listaP').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar produtos</h2><button class="btn" id="tentarP">Tentar novamente</button></div>`;
-  produtos = data; prodCarregados = true; renderProdutos();
-}
-function renderProdutos() {
-  const q = buscaP.toLowerCase();
-  const lista = [...new Set([...CATS, ...produtos.map(p => p.cat)])];
-  const html = lista.map(c => {
-    const it = produtos.filter(p => p.cat === c && (p.nome + ' ' + (p.descricao || '')).toLowerCase().includes(q));
-    if (!it.length) return '';
-    return `<section class="secao"><h2>${esc(c)} <small class="meta" style="font-size:.875rem">(${it.length})</small></h2>${it.map(p => `
+    /* Mídias: a coluna img guarda 1 ou mais links, um por linha */
+    const VID = /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i;
+    const lerMidias = s => String(s ?? '').split(/[\n|]+/).map(x => x.trim()).filter(Boolean);
+    const capaP = p => lerMidias(p.img).find(u => !VID.test(u)) || '';
+
+    async function carregarProdutos() {
+      const [{ data, error }] = await Promise.all([sb.from('produtos').select('*').order('ordem').order('id'), carregarCats()]);
+      if (error) return $('listaP').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar produtos</h2><button class="btn" id="tentarP">Tentar novamente</button></div>`;
+      produtos = data; prodCarregados = true; renderProdutos();
+    }
+    function renderProdutos() {
+      const q = buscaP.toLowerCase();
+      const lista = [...new Set([...CATS, ...produtos.map(p => p.cat)])];
+      const html = lista.map(c => {
+        const it = produtos.filter(p => p.cat === c && (p.nome + ' ' + (p.descricao || '')).toLowerCase().includes(q));
+        if (!it.length) return '';
+        return `<section class="secao"><h2>${esc(c)} <small class="meta" style="font-size:.875rem">(${it.length})</small></h2>${it.map(p => `
       <div class="prow ${p.ativo ? '' : 'off'}">
-        <div class="ph pthumb">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
+        <div class="ph pthumb">${capaP(p) ? `<img src="${esc(capaP(p))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
         <div class="pinfo"><b>${esc(p.nome)}</b><small>a partir de ${RS(precoMin(p))}${p.ativo ? '' : ' · <b>oculto</b>'}</small></div>
         <label class="sw" title="Visível para clientes"><input type="checkbox" data-tog="${p.id}" ${p.ativo ? 'checked' : ''} aria-label="Visível: ${esc(p.nome)}"><span></span></label>
         <button class="btn btn-sec" data-ed="${p.id}">Editar</button>
       </div>`).join('')}</section>`;
-  }).join('');
-  $('listaP').innerHTML = html || `<div class="estado"><div>🧁</div><h2>${q ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'}</h2><p>${q ? 'Tente outro termo.' : 'Cadastre o primeiro produto.'}</p></div>`;
-}
-$('buscaP').addEventListener('input', e => { buscaP = e.target.value.trim(); renderProdutos(); });
-$('listaP').addEventListener('click', e => {
-  if (e.target.id === 'tentarP') return carregarProdutos();
-  const id = e.target.dataset.ed; if (id) abrir(produtos.find(p => p.id == id));
-});
-$('listaP').addEventListener('change', async e => {
-  const id = e.target.dataset.tog; if (!id) return;
-  const ativo = e.target.checked; e.target.disabled = true;
-  const { error } = await sb.from('produtos').update({ ativo }).eq('id', id);
-  e.target.disabled = false;
-  if (error) { e.target.checked = !ativo; return toast('Erro ao atualizar'); }
-  produtos.find(p => p.id == id).ativo = ativo; renderProdutos();
-  toast(ativo ? '✅ Produto visível para clientes' : '🙈 Produto oculto');
-});
-$('novo').onclick = () => {
-  if (!CATS.length) { toast('Crie uma categoria primeiro'); return $('gerCats').click(); }
-  abrir();
-};
+      }).join('');
+      $('listaP').innerHTML = html || `<div class="estado"><div>🧁</div><h2>${q ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'}</h2><p>${q ? 'Tente outro termo.' : 'Cadastre o primeiro produto.'}</p></div>`;
+    }
+    $('buscaP').addEventListener('input', e => { buscaP = e.target.value.trim(); renderProdutos(); });
+    $('listaP').addEventListener('click', e => {
+      if (e.target.id === 'tentarP') return carregarProdutos();
+      const id = e.target.dataset.ed; if (id) abrir(produtos.find(p => p.id == id));
+    });
+    $('listaP').addEventListener('change', async e => {
+      const id = e.target.dataset.tog; if (!id) return;
+      const ativo = e.target.checked; e.target.disabled = true;
+      const { error } = await sb.from('produtos').update({ ativo }).eq('id', id);
+      e.target.disabled = false;
+      if (error) { e.target.checked = !ativo; return toast('Erro ao atualizar'); }
+      produtos.find(p => p.id == id).ativo = ativo; renderProdutos();
+      toast(ativo ? '✅ Produto visível para clientes' : '🙈 Produto oculto');
+    });
+    $('novo').onclick = () => {
+      if (!CATS.length) { toast('Crie uma categoria primeiro'); return $('gerCats').click(); }
+      abrir();
+    };
 
-/* Editor */
-const F = $('fProd').elements;
-function abrir(p) {
-  ed = p ? structuredClone(p) : { cat: CATS[0], nome: '', descricao: '', img: '', ativo: true, ordem: 0, grupos: [{ t: 'Tamanho', obg: true, ops: [{ n: 'Unidade', p: 0 }] }] };
-  ed.arquivo = null;
-  if (!ed.grupos?.length) ed.grupos = [{ t: '', obg: true, ops: [{ n: '', p: 0 }] }];
-  $('dlgT').textContent = p ? 'Editar produto' : 'Novo produto';
-  F.cat.innerHTML = [...new Set([...CATS, ed.cat])].map(c => `<option>${esc(c)}</option>`).join('');
-  F.nome.value = ed.nome; F.cat.value = ed.cat; F.descricao.value = ed.descricao || '';
-  F.ordem.value = ed.ordem || 0; F.ativo.checked = ed.ativo !== false;
-  $('fFoto').value = '';
-  $('fPrev').innerHTML = ed.img ? `<img src="${esc(ed.img)}" alt="" onerror="this.remove()">` : '';
-  $('excluir').hidden = !p; $('errP').textContent = '';
-  renderGrupos(); $('dlg').showModal();
-}
-function renderGrupos() {
-  const so1 = ed.grupos.length === 1;
-  $('grupos').innerHTML = ed.grupos.map((g, gi) => `<div class="gbox" data-g="${gi}">
+    /* Editor */
+    const F = $('fProd').elements;
+    function abrir(p) {
+      ed = p ? structuredClone(p) : { cat: CATS[0], nome: '', descricao: '', img: '', ativo: true, ordem: 0, grupos: [{ t: 'Tamanho', obg: true, ops: [{ n: 'Unidade', p: 0 }] }] };
+      ed.midias = lerMidias(ed.img).map(u => ({ u, v: VID.test(u) }));
+      if (!ed.grupos?.length) ed.grupos = [{ t: '', obg: true, ops: [{ n: '', p: 0 }] }];
+      $('dlgT').textContent = p ? 'Editar produto' : 'Novo produto';
+      F.cat.innerHTML = [...new Set([...CATS, ed.cat])].map(c => `<option>${esc(c)}</option>`).join('');
+      F.nome.value = ed.nome; F.cat.value = ed.cat; F.descricao.value = ed.descricao || '';
+      F.ordem.value = ed.ordem || 0; F.ativo.checked = ed.ativo !== false;
+      $('fFoto').value = ''; renderMidias();
+      $('excluir').hidden = !p; $('errP').textContent = '';
+      renderGrupos(); $('dlg').showModal();
+    }
+    function renderMidias() {
+      const capa = ed.midias.findIndex(m => !m.v), n = ed.midias.length;
+      $('fMidias').innerHTML = ed.midias.map((m, i) => `<div class="mid" data-i="${i}">
+    ${m.v ? `<video src="${esc(m.u)}#t=0.1" muted playsinline preload="metadata"></video><span class="tp">🎬</span>`
+          : `<img src="${esc(m.u)}" alt="" onerror="this.remove()">`}
+    ${i === capa ? '<span class="cv">Capa</span>' : ''}
+    <div class="acs">
+      <button type="button" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="Mover para a esquerda">‹</button>
+      <button type="button" data-mv="rm" aria-label="Remover">✕</button>
+      <button type="button" data-mv="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Mover para a direita">›</button>
+    </div></div>`).join('');
+    }
+    $('fMidias').addEventListener('click', e => {
+      const b = e.target.closest('[data-mv]'); if (!b) return;
+      const i = +b.closest('.mid').dataset.i, a = b.dataset.mv;
+      if (a === 'rm') ed.midias.splice(i, 1);
+      else { const j = i + +a; if (j < 0 || j >= ed.midias.length) return;[ed.midias[i], ed.midias[j]] = [ed.midias[j], ed.midias[i]]; }
+      renderMidias();
+    });
+    $('fFoto').onchange = e => {
+      for (const f of e.target.files) {
+        const v = f.type.startsWith('video/');
+        if (!v && !f.type.startsWith('image/')) { toast(`"${f.name}" não é foto nem vídeo`); continue; }
+        if (f.size > (v ? 30e6 : 3e6)) { toast(`"${f.name}" passa de ${v ? 30 : 3} MB`); continue; }
+        if (ed.midias.length >= 8) { toast('Máximo de 8 arquivos por produto'); break; }
+        ed.midias.push({ u: URL.createObjectURL(f), f, v });
+      }
+      e.target.value = ''; renderMidias();
+    };
+    function renderGrupos() {
+      const so1 = ed.grupos.length === 1;
+      $('grupos').innerHTML = ed.grupos.map((g, gi) => `<div class="gbox" data-g="${gi}">
     <div class="grow">
       <input class="inp" data-f="t" value="${esc(g.t)}" placeholder="Título (ex: Sabor)" aria-label="Título do grupo">
       <label class="chk"><input type="checkbox" data-f="obg" ${g.obg ? 'checked' : ''}> Obrigatório</label>
@@ -353,99 +457,166 @@ function renderGrupos() {
     </div>`).join('')}
     <button type="button" class="btn btn-sec" data-act="addO" style="min-height:40px">+ Opção</button>
   </div>`).join('');
-}
-function syncGrupos() {
-  $('grupos').querySelectorAll('[data-g]').forEach(gEl => {
-    const g = ed.grupos[gEl.dataset.g];
-    g.t = gEl.querySelector('[data-f=t]').value.trim();
-    g.obg = gEl.querySelector('[data-f=obg]').checked;
-    gEl.querySelectorAll('[data-o]').forEach(oEl => {
-      const o = g.ops[oEl.dataset.o];
-      o.n = oEl.querySelector('[data-f=n]').value.trim();
-      o.p = Math.max(0, Math.round((+oEl.querySelector('[data-f=p]').value || 0) * 100) / 100);
-    });
-  });
-}
-$('grupos').addEventListener('click', e => {
-  const act = e.target.dataset.act; if (!act) return;
-  syncGrupos();
-  const gi = +e.target.closest('[data-g]').dataset.g, g = ed.grupos[gi];
-  if (act === 'addO') g.ops.push({ n: '', p: 0 });
-  if (act === 'delO') { if (g.ops.length === 1) return toast('O grupo precisa de ao menos 1 opção'); g.ops.splice(+e.target.closest('[data-o]').dataset.o, 1); }
-  if (act === 'delG') ed.grupos.splice(gi, 1);
-  renderGrupos();
-});
-$('addG').onclick = () => { syncGrupos(); ed.grupos.push({ t: '', obg: false, ops: [{ n: '', p: 0 }] }); renderGrupos(); };
-
-$('fFoto').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (!f.type.startsWith('image/') || f.size > 3e6) { e.target.value = ''; return toast('Envie uma imagem de até 3 MB'); }
-  ed.arquivo = f; $('fPrev').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
-};
-$('rmFoto').onclick = () => { ed.img = ''; ed.arquivo = null; $('fFoto').value = ''; $('fPrev').innerHTML = ''; };
-$('cancelar').onclick = () => $('dlg').close();
-
-$('fProd').addEventListener('submit', async e => {
-  e.preventDefault(); syncGrupos();
-  const err = m => $('errP').textContent = m, nome = F.nome.value.trim();
-  if (nome.length < 2) return err('Informe o nome do produto.');
-  if (!F.cat.value) return err('Escolha uma categoria.');
-  if (!ed.grupos.length) return err('Adicione ao menos 1 grupo de opções.');
-  if (ed.grupos.some(g => !g.t || g.ops.some(o => !o.n))) return err('Preencha o título de cada grupo e o nome de cada opção.');
-  const btn = $('salvar'); btn.disabled = true; btn.textContent = 'Salvando...'; err('');
-  try {
-    let img = ed.img || null;
-    if (ed.arquivo) {
-      const ext = (ed.arquivo.name.split('.').pop() || 'jpg').toLowerCase();
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const up = await sb.storage.from('produtos').upload(path, ed.arquivo, { cacheControl: '31536000', contentType: ed.arquivo.type });
-      if (up.error) throw up.error;
-      img = sb.storage.from('produtos').getPublicUrl(path).data.publicUrl;
     }
-    const row = { cat: F.cat.value, nome, descricao: F.descricao.value.trim() || null, img,
-      grupos: ed.grupos.map(({ t, obg, ops }) => ({ t, obg, ops: ops.map(({ n, p }) => ({ n, p })) })),
-      ativo: F.ativo.checked, ordem: parseInt(F.ordem.value) || 0 };
-    const q = ed.id ? sb.from('produtos').update(row).eq('id', ed.id) : sb.from('produtos').insert(row);
-    const { data, error } = await q.select().single();
-    if (error) throw error;
-    const i = produtos.findIndex(p => p.id === data.id);
-    i >= 0 ? produtos[i] = data : produtos.push(data);
-    produtos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || a.id - b.id);
-    $('dlg').close(); renderProdutos(); toast('Produto salvo ✅');
-  } catch (x) { console.error(x); err('Erro ao salvar. Verifique a conexão e tente novamente.'); }
-  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
-});
-$('excluir').onclick = async () => {
-  if (!confirm(`Excluir "${ed.nome}" definitivamente?\n\nSe quiser só esconder dos clientes, use o botão de visibilidade.`)) return;
-  const { error } = await sb.from('produtos').delete().eq('id', ed.id);
-  if (error) return toast('Erro ao excluir');
-  produtos = produtos.filter(p => p.id !== ed.id); $('dlg').close(); renderProdutos(); toast('Produto excluído');
-};
+    function syncGrupos() {
+      $('grupos').querySelectorAll('[data-g]').forEach(gEl => {
+        const g = ed.grupos[gEl.dataset.g];
+        g.t = gEl.querySelector('[data-f=t]').value.trim();
+        g.obg = gEl.querySelector('[data-f=obg]').checked;
+        gEl.querySelectorAll('[data-o]').forEach(oEl => {
+          const o = g.ops[oEl.dataset.o];
+          o.n = oEl.querySelector('[data-f=n]').value.trim();
+          o.p = Math.max(0, Math.round((+oEl.querySelector('[data-f=p]').value || 0) * 100) / 100);
+        });
+      });
+    }
+    $('grupos').addEventListener('click', e => {
+      const act = e.target.dataset.act; if (!act) return;
+      syncGrupos();
+      const gi = +e.target.closest('[data-g]').dataset.g, g = ed.grupos[gi];
+      if (act === 'addO') g.ops.push({ n: '', p: 0 });
+      if (act === 'delO') { if (g.ops.length === 1) return toast('O grupo precisa de ao menos 1 opção'); g.ops.splice(+e.target.closest('[data-o]').dataset.o, 1); }
+      if (act === 'delG') ed.grupos.splice(gi, 1);
+      renderGrupos();
+    });
+    $('addG').onclick = () => { syncGrupos(); ed.grupos.push({ t: '', obg: false, ops: [{ n: '', p: 0 }] }); renderGrupos(); };
+    $('cancelar').onclick = () => $('dlg').close();
 
-/* ===== Abas e login ===== */
-$('abas').addEventListener('click', e => {
-  const a = e.target.dataset.aba; if (!a) return;
-  aba = a;
-  document.querySelectorAll('#abas .cat').forEach(b => b.classList.toggle('ativo', b.dataset.aba === a));
-  $('abaDash').hidden = a !== 'dash'; $('abaPedidos').hidden = a !== 'pedidos'; $('abaProdutos').hidden = a !== 'produtos';
-  if (a === 'dash') carregarDash();
-  if (a === 'produtos' && !prodCarregados) carregarProdutos();
-});
-async function iniciar() {
-  const { data: { session } } = await sb.auth.getSession();
-  $('login').hidden = !!session; $('app').hidden = !session; $('sair').hidden = !session;
-  if (session) { carregarDash(); carregar(); tempoReal(); }
-}
-$('login').addEventListener('submit', async e => {
-  e.preventDefault();
-  const b = $('entrar'); b.disabled = true; b.textContent = 'Entrando...';
-  const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('senha').value });
-  b.disabled = false; b.textContent = 'Entrar';
-  if (error) return $('errL').textContent = 'E-mail ou senha inválidos.';
-  iniciar();
-});
-$('sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-iniciar();
-</script>
+    $('fProd').addEventListener('submit', async e => {
+      e.preventDefault(); syncGrupos();
+      const err = m => $('errP').textContent = m, nome = F.nome.value.trim();
+      if (nome.length < 2) return err('Informe o nome do produto.');
+      if (!F.cat.value) return err('Escolha uma categoria.');
+      if (!ed.grupos.length) return err('Adicione ao menos 1 grupo de opções.');
+      if (ed.grupos.some(g => !g.t || g.ops.some(o => !o.n))) return err('Preencha o título de cada grupo e o nome de cada opção.');
+      const btn = $('salvar'); btn.disabled = true; btn.textContent = 'Salvando...'; err('');
+      try {
+        const urls = [];
+        for (const m of ed.midias) {
+          if (!m.f) { urls.push(m.u); continue; }
+          const ext = (m.f.name.split('.').pop() || (m.v ? 'mp4' : 'jpg')).toLowerCase();
+          const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const up = await sb.storage.from('produtos').upload(path, m.f, { cacheControl: '31536000', contentType: m.f.type });
+          if (up.error) throw up.error;
+          urls.push(sb.storage.from('produtos').getPublicUrl(path).data.publicUrl);
+        }
+        const img = urls.join('\n') || null;
+        const row = {
+          cat: F.cat.value, nome, descricao: F.descricao.value.trim() || null, img,
+          grupos: ed.grupos.map(({ t, obg, ops }) => ({ t, obg, ops: ops.map(({ n, p }) => ({ n, p })) })),
+          ativo: F.ativo.checked, ordem: parseInt(F.ordem.value) || 0
+        };
+        const q = ed.id ? sb.from('produtos').update(row).eq('id', ed.id) : sb.from('produtos').insert(row);
+        const { data, error } = await q.select().single();
+        if (error) throw error;
+        const i = produtos.findIndex(p => p.id === data.id);
+        i >= 0 ? produtos[i] = data : produtos.push(data);
+        produtos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || a.id - b.id);
+        $('dlg').close(); renderProdutos(); toast('Produto salvo ✅');
+      } catch (x) { console.error(x); err('Erro ao salvar. Verifique a conexão e tente novamente.'); }
+      finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+    });
+    $('excluir').onclick = async () => {
+      if (!confirm(`Excluir "${ed.nome}" definitivamente?\n\nSe quiser só esconder dos clientes, use o botão de visibilidade.`)) return;
+      const { error } = await sb.from('produtos').delete().eq('id', ed.id);
+      if (error) return toast('Erro ao excluir');
+      produtos = produtos.filter(p => p.id !== ed.id); $('dlg').close(); renderProdutos(); toast('Produto excluído');
+    };
+
+    /* ===== AGENDA ===== */
+    const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    let ag = { abre: '08:00', fecha: '20:00', dias: [1, 2, 3, 4, 5, 6] }, folgas = [], agCarregada = false;
+    const hhmm = s => String(s || '').slice(0, 5);
+    const dBR = k => k.split('-').reverse().join('/');
+    async function carregarAgenda() {
+      const hoje = dia(new Date());
+      const [a, f] = await Promise.all([
+        sb.from('agenda').select('*').eq('id', 1).maybeSingle(),
+        sb.from('folgas').select('*').gte('fim', hoje).order('inicio')
+      ]);
+      if (a.error || f.error) {
+        $('agErro').hidden = false;
+        return $('agErro').innerHTML = `<div class="estado"><div>😕</div><h2>Erro ao carregar a agenda</h2><p>Confira se as tabelas agenda e folgas foram criadas no Supabase.</p><button class="btn" id="tentarA">Tentar novamente</button></div>`;
+      }
+      $('agErro').hidden = true;
+      if (a.data) ag = { abre: hhmm(a.data.abre), fecha: hhmm(a.data.fecha), dias: a.data.dias || [] };
+      folgas = f.data; agCarregada = true;
+      $('fgIni').min = $('fgFim').min = hoje;
+      renderAgenda();
+    }
+    function renderAgenda() {
+      const hoje = dia(new Date());
+      $('agDias').innerHTML = DIAS.map((n, i) => `<button type="button" class="cat ${ag.dias.includes(i) ? 'ativo' : ''}" data-d="${i}" aria-pressed="${ag.dias.includes(i)}">${n}</button>`).join('');
+      $('agAbre').value = ag.abre; $('agFecha').value = ag.fecha;
+      $('listaF').innerHTML = folgas.length ? folgas.map(f => `<div class="prow" style="grid-template-columns:1fr auto">
+      <div class="pinfo"><b>${f.inicio === f.fim ? dBR(f.inicio) : dBR(f.inicio) + ' a ' + dBR(f.fim)}</b>
+        <small>${esc(f.motivo || 'Folga')}${f.inicio <= hoje ? ' · <b>em andamento</b>' : ''}</small></div>
+      <button class="rm" data-delf="${f.id}">Remover</button></div>`).join('')
+        : '<p class="meta">Nenhuma folga marcada.</p>';
+    }
+    $('agDias').addEventListener('click', e => {
+      const d = e.target.dataset.d; if (d === undefined) return;
+      const i = +d; ag.dias = ag.dias.includes(i) ? ag.dias.filter(x => x !== i) : [...ag.dias, i];
+      e.target.classList.toggle('ativo', ag.dias.includes(i)); e.target.setAttribute('aria-pressed', ag.dias.includes(i));
+    });
+    $('fAg').addEventListener('submit', async e => {
+      e.preventDefault();
+      const abre = $('agAbre').value, fecha = $('agFecha').value;
+      if (!abre || !fecha || abre >= fecha) return toast('O fechamento deve ser depois da abertura');
+      if (!ag.dias.length) return toast('Marque ao menos 1 dia de trabalho');
+      const b = $('agSalvar'); b.disabled = true; b.textContent = 'Salvando...';
+      const { error } = await sb.from('agenda').upsert({ id: 1, abre, fecha, dias: [...ag.dias].sort() });
+      b.disabled = false; b.textContent = 'Salvar horários';
+      if (error) return toast('Erro ao salvar');
+      ag.abre = abre; ag.fecha = fecha; toast('Horários salvos ✅');
+    });
+    $('fFolga').addEventListener('submit', async e => {
+      e.preventDefault();
+      const ini = $('fgIni').value, fim = $('fgFim').value || ini, hoje = dia(new Date());
+      if (!ini) return toast('Informe o primeiro dia');
+      if (fim < ini) return toast('O último dia vem antes do primeiro');
+      if (fim < hoje) return toast('Essa data já passou');
+      const { error } = await sb.from('folgas').insert({ inicio: ini, fim, motivo: $('fgMot').value.trim() || null });
+      if (error) return toast('Erro ao salvar a folga');
+      $('fFolga').reset(); await carregarAgenda(); toast('Folga marcada ✅');
+    });
+    $('listaF').addEventListener('click', async e => {
+      const id = e.target.dataset.delf; if (!id) return;
+      const f = folgas.find(x => x.id == id);
+      if (!confirm(`Remover a folga de ${dBR(f.inicio)}${f.inicio === f.fim ? '' : ' a ' + dBR(f.fim)}?`)) return;
+      const { error } = await sb.from('folgas').delete().eq('id', id);
+      if (error) return toast('Erro ao remover');
+      folgas = folgas.filter(x => x.id != id); renderAgenda(); toast('Folga removida');
+    });
+    $('agErro').addEventListener('click', e => { if (e.target.id === 'tentarA') carregarAgenda(); });
+
+    /* ===== Abas e login ===== */
+    $('abas').addEventListener('click', e => {
+      const a = e.target.dataset.aba; if (!a) return;
+      aba = a;
+      document.querySelectorAll('#abas .cat').forEach(b => b.classList.toggle('ativo', b.dataset.aba === a));
+      $('abaDash').hidden = a !== 'dash'; $('abaPedidos').hidden = a !== 'pedidos';
+      $('abaProdutos').hidden = a !== 'produtos'; $('abaAgenda').hidden = a !== 'agenda';
+      if (a === 'dash') carregarDash();
+      if (a === 'produtos' && !prodCarregados) carregarProdutos();
+      if (a === 'agenda' && !agCarregada) carregarAgenda();
+    });
+    async function iniciar() {
+      const { data: { session } } = await sb.auth.getSession();
+      $('login').hidden = !!session; $('app').hidden = !session; $('sair').hidden = !session;
+      if (session) { carregarDash(); carregar(); tempoReal(); }
+    }
+    $('login').addEventListener('submit', async e => {
+      e.preventDefault();
+      const b = $('entrar'); b.disabled = true; b.textContent = 'Entrando...';
+      const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('senha').value });
+      b.disabled = false; b.textContent = 'Entrar';
+      if (error) return $('errL').textContent = 'E-mail ou senha inválidos.';
+      iniciar();
+    });
+    $('sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+    iniciar();
+  </script>
 </body>
+
 </html>
