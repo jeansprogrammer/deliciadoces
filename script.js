@@ -98,7 +98,7 @@ async function dados() {
   const c = JSON.parse(sessionStorage.getItem('dd_dados') || 'null');
   if (c?.t && Date.now() - c.t < 5 * 60e3) return c.d;
   const r = await fetch(API);
-  if (!r.ok) throw new Error('API');
+  if (!r.ok) throw new Error('API ' + r.status);
   const d = await r.json();
   try {
     const rc = await fetch(`${SB}/rest/v1/categorias?select=nome&order=ordem,id`, { headers: { apikey: SBK } });
@@ -506,7 +506,27 @@ function setEntrega(t) {
   entrega = t; renderCarrinho();
 }
 function esquecer() { Cliente.apagar(); rascunho = null; entrega = 'entrega'; renderCarrinho(); toast('Dados apagados deste aparelho'); }
-function remover(k) { const c = Cart.get(); c.splice(k, 1); Cart.set(c); renderCarrinho(); }
+function confirmar(msg, ok = 'Remover') {
+  return new Promise(res => {
+    const ant = document.activeElement, m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = `<div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="mT">
+      <h2 id="mT">${esc(msg)}</h2>
+      <div class="modal-ac"><button type="button" class="btn btn-sec" data-r="0">Cancelar</button>
+      <button type="button" class="btn btn-perigo" data-r="1">${esc(ok)}</button></div></div>`;
+    const tecla = e => { if (e.key === 'Escape') fim(false); };
+    const fim = v => { document.removeEventListener('keydown', tecla); m.remove(); ant?.focus?.(); res(v); };
+    m.addEventListener('click', e => { if (e.target === m) fim(false); else if (e.target.dataset.r) fim(e.target.dataset.r === '1'); });
+    document.addEventListener('keydown', tecla);
+    document.body.appendChild(m);
+    m.querySelector('[data-r="0"]').focus();
+  });
+}
+async function remover(k) {
+  const i = Cart.get()[k]; if (!i) return;
+  if (!await confirmar(`Remover "${i.nome}" do carrinho?`)) return;
+  const c = Cart.get(); c.splice(k, 1); Cart.set(c); renderCarrinho(); toast('Item removido');
+}
 async function finalizar() {
   const v = id => $(id) ? $(id).value.trim() : '';
   const cliente = { nome: v('cNome'), tel: v('cTel'), end: v('cEnd'), bairro: v('cBairro'), ref: v('cRef') };
@@ -551,5 +571,5 @@ const PAGINAS = { index: pgIndex, produto: pgProduto, bolo: pgBolo, carrinho: pg
 document.addEventListener('DOMContentLoaded', () => {
   barra();
   const fn = PAGINAS[document.body.dataset.page];
-  if (fn) fn().catch(erroTela);
+  if (fn) fn().catch(e => { console.error('Falha ao carregar:', e); erroTela(); });
 });
