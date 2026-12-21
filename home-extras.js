@@ -2,18 +2,7 @@
   const $ = id => document.getElementById(id);
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ===== 1. Chips lado a lado (inclusive no celular) ===== */
-  const st = document.createElement('style');
-  st.textContent = `
-    .hero .info{display:flex;flex-wrap:nowrap;gap:8px}
-    .hero .info .chip{white-space:nowrap}
-    @media(max-width:480px){
-      .hero .info{gap:6px}
-      .hero .info .chip{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding:6px 8px;font-size:.75rem}
-    }`;
-  document.head.appendChild(st);
-
-  /* ===== 2. Animação "esticar e soltar" nos carrosséis ===== */
+  /* ===== Animação "esticar e soltar" nos carrosséis ===== */
   const ease = {
     inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
     out: t => 1 - Math.pow(1 - t, 3)
