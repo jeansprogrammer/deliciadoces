@@ -96,7 +96,7 @@ let rascunho = null; // guarda o que foi digitado ao trocar entrega/retirada
 /* ===== Dados da API (cache de 5 min na sessão) ===== */
 async function dados() {
   const c = JSON.parse(sessionStorage.getItem('dd_dados') || 'null');
-  if (c?.t && Date.now() - c.t < 5 * 60e3) return c.d;
+  if (c?.t && Date.now() - c.t < 20e3) return c.d;
   const r = await fetch(API);
   if (!r.ok) throw new Error('API ' + r.status);
   const d = await r.json();
