@@ -544,3 +544,25 @@ body.painel-page .toast{max-width:calc(100vw - 32px);text-align:center}
   width:100%;min-width:0;max-width:100%;text-align:left;padding-left:12px;padding-right:12px}
 .painel-page input[type=date]::-webkit-date-and-time-value,
 .painel-page input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.4em;margin:0}
+
+/* ===== Pop-up de confirmação e carregamento (painel) ===== */
+dialog.conf{border:none;background:transparent;padding:0;overflow:visible;margin:auto;width:min(360px,calc(100% - 32px))}
+dialog.conf[open]{animation:up .2s}
+dialog.conf::backdrop,dialog.carga::backdrop{background:rgba(35,26,38,.55)}
+dialog.conf .modal-box{width:100%;max-width:none;background:var(--sup);border-radius:var(--r);padding:calc(var(--s)*3);box-shadow:var(--sh-h);text-align:center}
+.conf .modal-box h2{font-size:var(--fs-h3);color:var(--txt);margin-bottom:calc(var(--s)*3)}
+.conf .modal-box h2:has(+ p:not([hidden])){margin-bottom:var(--s)}
+.conf .modal-box p{margin-bottom:calc(var(--s)*3);font-size:var(--fs-sm);color:var(--cinza)}
+.conf .modal-ac{display:grid;grid-template-columns:1fr 1fr;gap:var(--s)}
+.conf .btn-perigo{background:var(--erro)}
+.conf .btn-perigo:hover{background:#8F1E18}
+.conf-ic{font-size:2.25rem;line-height:1;margin-bottom:var(--s)}
+
+dialog.carga{border:none;border-radius:var(--r);padding:calc(var(--s)*3) calc(var(--s)*4);margin:auto;text-align:center;background:var(--sup);color:var(--txt);box-shadow:var(--sh-h)}
+dialog.carga[open]{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1.5)}
+dialog.carga p{font-weight:600}
+
+.spin{display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:giro .7s linear infinite;vertical-align:-.125em;flex-shrink:0}
+.spin.grande{width:40px;height:40px;border-width:4px;color:var(--cta)}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:giro 1.6s linear infinite!important}}

@@ -93,7 +93,7 @@ const Cliente = {
 };
 let rascunho = null; // guarda o que foi digitado ao trocar entrega/retirada
 
-/* ===== Dados da API (cache de 5 min na sessão) ===== */
+/* ===== Dados da API (cache de 20 s na sessão) ===== */
 async function dados() {
   const c = JSON.parse(sessionStorage.getItem('dd_dados') || 'null');
   if (c?.t && Date.now() - c.t < 20e3) return c.d;
@@ -413,7 +413,7 @@ function renderBolo() {
     const min = new Date(); min.setDate(min.getDate() + D.cfg.antecedencia);
     corpo = `<label class="campo" for="data">Data *</label>
     <input type="date" class="inp" id="data" min="${min.toISOString().slice(0, 10)}" value="${bolo.data}" onchange="bolo.data=this.value;desenhaBolo();$('errB').textContent=diaFechado(D.cfg,this.value)">
-    <label class="campo" for="hora">Horário *</label><input type="time" class="inp" id="hora" min="${hm(D.cfg.horario.abre)}" max="${hm(D.cfg.horario.fecha)}"   */ value="${bolo.hora}">`;
+    <label class="campo" for="hora">Horário *</label><input type="time" class="inp" id="hora" min="${hm(D.cfg.horario.abre)}" max="${hm(D.cfg.horario.fecha)}" value="${bolo.hora}">`;
   } else corpo = `<div class="ops">${s.ops.map((o, i) => {
     const sel = s.max ? bolo.sel[s.k].includes(i) : bolo.sel[s.k] === i;
     return `<button class="op ${sel ? 'sel' : ''}" onclick="escolheBolo('${s.k}',${i})" aria-pressed="${sel}">
