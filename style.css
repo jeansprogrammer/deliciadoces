@@ -447,7 +447,7 @@ body.painel-page:has(dialog[open]){overflow:hidden}
 body.painel-page .toast{max-width:calc(100vw - 32px);text-align:center}
 
 /* Abas */
-.abas{position:sticky;top:72px;z-index:40;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+.abas{position:sticky;top:72px;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
   margin:0 -16px 16px;padding:8px 16px;background:rgba(250,248,249,.94);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--borda)}
 .abas .cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -459,6 +459,7 @@ body.painel-page .toast{max-width:calc(100vw - 32px);text-align:center}
   .abas .cat{flex-direction:row;gap:8px;min-height:44px;padding:0 20px;font-size:1rem}
   .abas .ic{font-size:1.1rem}
 }
+@media(max-width:400px){.abas .cat{font-size:.68rem}}
 
 /* Topo das seções */
 .topo{flex-wrap:wrap}

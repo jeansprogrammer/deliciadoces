@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 
-<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<head>
+  <script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <script src="/antizoom.js"></script>
   <meta name="robots" content="noindex">
   <title>Painel | Delícia Doces</title>
@@ -39,6 +41,7 @@
         <button class="cat" data-aba="pedidos"><i class="ic">📋</i><span>Pedidos</span></button>
         <button class="cat" data-aba="produtos"><i class="ic">🧁</i><span>Produtos</span></button>
         <button class="cat" data-aba="agenda"><i class="ic">🗓️</i><span>Agenda</span></button>
+        <button class="cat" data-aba="mensagens"><i class="ic">💬</i><span>Mensagens</span></button>
       </nav>
 
       <div id="abaDash">
@@ -85,27 +88,53 @@
           <label class="campo">Dias em que você trabalha</label>
           <div class="dias" id="agDias"></div>
           <div class="agrid">
-            <div><label class="campo" for="agAbre">Abre às</label><input class="inp" type="time" id="agAbre" required></div>
-            <div><label class="campo" for="agFecha">Fecha às</label><input class="inp" type="time" id="agFecha" required></div>
+            <div><label class="campo" for="agAbre">Abre às</label><input class="inp" type="time" id="agAbre" required>
+            </div>
+            <div><label class="campo" for="agFecha">Fecha às</label><input class="inp" type="time" id="agFecha"
+                required></div>
           </div>
-          <p class="meta" style="font-size:.875rem;margin-top:8px">Aparece no site como "Aberto agora" ou "Fechado" e limita a data e a hora dos bolos.</p>
+          <p class="meta" style="font-size:.875rem;margin-top:8px">Aparece no site como "Aberto agora" ou "Fechado" e
+            limita a data e a hora dos bolos.</p>
           <button class="btn" id="agSalvar" style="margin-top:16px">Salvar horários</button>
         </form>
 
         <form class="box" id="fFolga">
           <h3>Marcar folga</h3>
           <div class="agrid">
-            <div><label class="campo" for="fgIni">Primeiro dia *</label><input class="inp" type="date" id="fgIni" required></div>
+            <div><label class="campo" for="fgIni">Primeiro dia *</label><input class="inp" type="date" id="fgIni"
+                required></div>
             <div><label class="campo" for="fgFim">Último dia</label><input class="inp" type="date" id="fgFim"></div>
           </div>
-          <p class="meta" style="font-size:.875rem;margin-top:4px">Para folgar um dia só, deixe o último dia em branco.</p>
+          <p class="meta" style="font-size:.875rem;margin-top:4px">Para folgar um dia só, deixe o último dia em branco.
+          </p>
           <label class="campo" for="fgMot">Motivo (opcional)</label>
           <input class="inp" id="fgMot" maxlength="60" placeholder="Ex: Viagem, feriado, férias">
           <button class="btn" style="margin-top:16px">Adicionar folga</button>
         </form>
 
         <h3 style="margin:24px 0 8px">Próximas folgas</h3>
-        <div id="listaF"><p class="load">Carregando...</p></div>
+        <div id="listaF">
+          <p class="load">Carregando...</p>
+        </div>
+      </div>
+
+      <div id="abaMensagens" hidden>
+        <div class="topo">
+          <h1>Mensagens</h1>
+          <div class="topo-ac"><button class="btn" id="novaMsg">+ Nova mensagem</button></div>
+        </div>
+        <p class="meta" style="font-size:.875rem;margin-bottom:16px">Edite os textos que você envia aos clientes. Use
+          <b>{nome}</b>, <b>{pedido}</b>, <b>{total}</b>, <b>{itens}</b>, <b>{endereco}</b> e <b>{pagamento}</b>: o
+          painel troca pelos dados de cada pedido. Para enviar, abra a aba Pedidos e toque em "Enviar mensagem".
+        </p>
+        <div id="msgErro" class="box" hidden>
+          <b>⚠️ Tabela não encontrada.</b>
+          <p class="meta" style="font-size:.875rem">Mostrando os textos padrão. Crie a tabela <b>mensagens_padrao</b> no
+            Supabase para poder salvar suas edições.</p>
+        </div>
+        <div id="listaM">
+          <p class="load">Carregando...</p>
+        </div>
       </div>
     </section>
   </main>
@@ -118,31 +147,31 @@
         <button type="button" class="dlg-x" id="xProd" aria-label="Fechar">✕</button>
       </div>
       <div class="dlg-body">
-      <label class="campo">Fotos e vídeos</label>
-      <p class="meta" style="font-size:.875rem;margin-bottom:8px">A 1ª foto é a capa do cardápio. Fotos até 3 MB e
-        vídeos até 30 MB (MP4, MOV ou WebM). Use ‹ › para mudar a ordem.</p>
-      <div id="fMidias" class="midias"></div>
-      <label class="btn btn-sec" style="cursor:pointer;margin-top:8px">📷 Adicionar foto ou vídeo
-        <input type="file" id="fFoto" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden>
-      </label>
-      <label class="campo" for="fNome">Nome *</label>
-      <input class="inp" id="fNome" name="nome" maxlength="80" required>
-      <label class="campo" for="fCat">Categoria *</label>
-      <select id="fCat" name="cat"></select>
-      <label class="campo" for="fDesc">Descrição</label>
-      <textarea id="fDesc" name="descricao" rows="3" maxlength="300"></textarea>
-      <div style="display:flex;gap:16px;align-items:end">
-        <div style="flex:1"><label class="campo" for="fOrdem">Ordem de exibição</label>
-          <input class="inp" id="fOrdem" name="ordem" type="number" step="1">
+        <label class="campo">Fotos e vídeos</label>
+        <p class="meta" style="font-size:.875rem;margin-bottom:8px">A 1ª foto é a capa do cardápio. Fotos até 3 MB e
+          vídeos até 30 MB (MP4, MOV ou WebM). Use ‹ › para mudar a ordem.</p>
+        <div id="fMidias" class="midias"></div>
+        <label class="btn btn-sec" style="cursor:pointer;margin-top:8px">📷 Adicionar foto ou vídeo
+          <input type="file" id="fFoto" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden>
+        </label>
+        <label class="campo" for="fNome">Nome *</label>
+        <input class="inp" id="fNome" name="nome" maxlength="80" required>
+        <label class="campo" for="fCat">Categoria *</label>
+        <select id="fCat" name="cat"></select>
+        <label class="campo" for="fDesc">Descrição</label>
+        <textarea id="fDesc" name="descricao" rows="3" maxlength="300"></textarea>
+        <div style="display:flex;gap:16px;align-items:end">
+          <div style="flex:1"><label class="campo" for="fOrdem">Ordem de exibição</label>
+            <input class="inp" id="fOrdem" name="ordem" type="number" step="1">
+          </div>
+          <label class="chk" style="min-height:48px"><input type="checkbox" name="ativo"> Visível para clientes</label>
         </div>
-        <label class="chk" style="min-height:48px"><input type="checkbox" name="ativo"> Visível para clientes</label>
-      </div>
-      <h3 style="margin-top:24px">Opções e preços</h3>
-      <p class="meta" style="font-size:.875rem">Ex.: grupo "Tamanho" com as opções "Unidade – R$ 5" e "Caixa c/ 6 – R$
-        28". Nos grupos seguintes, o preço é somado (use 0 para incluso).</p>
-      <div id="grupos"></div>
-      <button type="button" class="btn btn-sec btn-full" id="addG">+ Grupo de opções</button>
-      <div class="erro" id="errP"></div>
+        <h3 style="margin-top:24px">Opções e preços</h3>
+        <p class="meta" style="font-size:.875rem">Ex.: grupo "Tamanho" com as opções "Unidade – R$ 5" e "Caixa c/ 6 – R$
+          28". Nos grupos seguintes, o preço é somado (use 0 para incluso).</p>
+        <div id="grupos"></div>
+        <button type="button" class="btn btn-sec btn-full" id="addG">+ Grupo de opções</button>
+        <div class="erro" id="errP"></div>
       </div>
       <div class="dlg-foot">
         <button type="button" class="rm" id="excluir" style="margin-right:auto">Excluir</button>
@@ -169,6 +198,27 @@
       </div>
       <div class="dlg-foot">
         <button class="btn btn-sec" id="fecharC">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Enviar mensagem ao cliente -->
+  <dialog class="dlg" id="dlgM">
+    <div class="dlg-form">
+      <div class="dlg-head">
+        <h2>Mensagem ao cliente</h2>
+        <button type="button" class="dlg-x" id="xMsg" aria-label="Fechar">✕</button>
+      </div>
+      <div class="dlg-body">
+        <p class="meta" id="mPara" style="margin-top:12px;font-size:.875rem"></p>
+        <label class="campo" for="mSel">Mensagem</label>
+        <select id="mSel"></select>
+        <label class="campo" for="mTxt">Texto (você pode ajustar antes de enviar)</label>
+        <textarea class="inp" id="mTxt" rows="9"></textarea>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" class="btn btn-sec" id="mCopiar">Copiar</button>
+        <button type="button" class="btn" id="mEnviar">Enviar no WhatsApp</button>
       </div>
     </div>
   </dialog>
@@ -289,11 +339,15 @@
       <p class="meta">${p.entrega === 'entrega' ? `🛵 ${esc(c.end)}, ${esc(c.bairro)}${c.ref ? ' (' + esc(c.ref) + ')' : ''}` : '🏠 Retirada'}</p>
       <p class="meta">💳 ${esc(p.pagamento)}${p.troco ? ' · troco p/ ' + esc(p.troco) : ''} · <b class="preco">${R(p.total_cents)}</b></p>
       <select class="inp" style="margin-top:8px" data-id="${p.id}" aria-label="Status">${STATUS.map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <button type="button" class="btn btn-sec btn-full" style="margin-top:8px" data-msg="${p.id}">💬 Enviar mensagem ao cliente</button>
     </div>`;
       }).join('') : `<div class="estado"><div>📭</div><h2>Nenhum pedido aqui</h2><p>Os novos pedidos aparecem automaticamente.</p></div>`;
     }
     $('filtros').addEventListener('click', e => { if (e.target.dataset.f) { filtro = e.target.dataset.f; render(); } });
-    $('lista').addEventListener('click', e => { if (e.target.id === 'tentar') carregar(); });
+    $('lista').addEventListener('click', e => {
+      if (e.target.id === 'tentar') carregar();
+      const m = e.target.dataset.msg; if (m) abrirMsg(m);
+    });
     $('lista').addEventListener('change', async e => {
       const id = e.target.dataset.id; if (!id) return;
       e.target.disabled = true;
@@ -589,6 +643,110 @@
     });
     $('agErro').addEventListener('click', e => { if (e.target.id === 'tentarA') carregarAgenda(); });
 
+    /* ===== MENSAGENS PADRÃO ===== */
+    const ENDERECO_LOJA = 'Rua do Livramento, 55, Boa Vista, Garanhuns - PE';
+    const MSG_PADRAO = [
+      { chave: 'confirmacao', titulo: '✅ Pedido confirmado', texto: 'Olá, {nome}! 💜 Recebi o seu pedido #{pedido} e ele está confirmado.\n\n{itens}\nTotal: {total}\n\nQualquer dúvida é só me chamar! — Jamile, Delícia Doces' },
+      { chave: 'pagamento', titulo: '💳 Lembrete de pagamento', texto: 'Oi, {nome}! Passando para lembrar do pagamento do pedido #{pedido} ({total}), forma escolhida: {pagamento}. Assim que confirmar, já sigo com a produção 💜' },
+      { chave: 'producao', titulo: '👩‍🍳 Em produção', texto: 'Oi, {nome}! Seu pedido #{pedido} já está em produção 🧁 Assim que ficar pronto eu te aviso!' },
+      { chave: 'entrega', titulo: '🛵 Saiu para entrega', texto: 'Oi, {nome}! Seu pedido #{pedido} saiu para entrega 🛵 e chega em {endereco} em breve. Fique atento(a) ao telefone!' },
+      { chave: 'retirada', titulo: '🏠 Pronto para retirada', texto: 'Oi, {nome}! Seu pedido #{pedido} está pronto para retirada 🎉\n📍 {endereco}\n\nPode vir buscar quando quiser, no nosso horário de atendimento.' },
+      { chave: 'concluido', titulo: '💜 Agradecimento', texto: 'Obrigada pela preferência, {nome}! 💜 Espero que tenha amado o seu pedido #{pedido}. Se puder, me mande uma foto ou um feedback, vai me ajudar muito!' },
+      { chave: 'reagendamento', titulo: '📅 Reagendamento', texto: 'Oi, {nome}! Preciso reagendar o seu pedido #{pedido}. Podemos combinar uma nova data e horário? Me diga o que fica melhor para você 🙏' },
+      { chave: 'cancelamento', titulo: '❌ Cancelamento', texto: 'Oi, {nome}. Infelizmente precisei cancelar o seu pedido #{pedido}. Peço desculpas pelo transtorno. Se quiser, posso te ajudar a refazer o pedido para outra data 💜' }
+    ];
+    const SUGERE = { 'Novo': 'confirmacao', 'Em preparo': 'producao', 'Saiu para entrega': 'entrega', 'Pronto p/ retirada': 'retirada', 'Concluído': 'concluido', 'Cancelado': 'cancelamento' };
+    let msgs = MSG_PADRAO.map(m => ({ ...m })), msgCarregadas = false, pedMsg = null;
+    const msgPadraoDe = k => MSG_PADRAO.find(m => m.chave === k);
+
+    async function carregarMsgs() {
+      const { data, error } = await sb.from('mensagens_padrao').select('*').order('ordem').order('chave');
+      if (error) { $('msgErro').hidden = false; }
+      else {
+        $('msgErro').hidden = true;
+        const salvos = Object.fromEntries(data.map(m => [m.chave, m]));
+        msgs = MSG_PADRAO.map(m => salvos[m.chave] ? { ...m, titulo: salvos[m.chave].titulo, texto: salvos[m.chave].texto } : { ...m });
+        data.filter(m => !msgPadraoDe(m.chave)).forEach(m => msgs.push({ chave: m.chave, titulo: m.titulo, texto: m.texto, custom: true }));
+      }
+      msgCarregadas = true; renderMsgs();
+    }
+    function renderMsgs() {
+      $('listaM').innerHTML = msgs.map(m => `<div class="box" data-k="${esc(m.chave)}">
+      <input class="inp" data-f="titulo" value="${esc(m.titulo)}" maxlength="40" aria-label="Título da mensagem">
+      <textarea class="inp" data-f="texto" rows="5" maxlength="800" style="margin-top:8px" aria-label="Texto da mensagem">${esc(m.texto)}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <button type="button" class="btn" data-ma="save">Salvar</button>
+        ${m.custom ? '<button type="button" class="rm" data-ma="del">Excluir</button>' : '<button type="button" class="btn btn-sec" data-ma="reset">Restaurar padrão</button>'}
+      </div></div>`).join('');
+    }
+    $('novaMsg').onclick = () => {
+      msgs.push({ chave: 'c' + Date.now(), titulo: 'Nova mensagem', texto: 'Olá, {nome}! ', custom: true });
+      renderMsgs(); $('listaM').lastElementChild.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+    };
+    $('listaM').addEventListener('click', async e => {
+      const a = e.target.dataset.ma; if (!a) return;
+      const box = e.target.closest('[data-k]'), k = box.dataset.k, i = msgs.findIndex(m => m.chave === k), m = msgs[i];
+      if (a === 'save') {
+        const titulo = box.querySelector('[data-f=titulo]').value.trim(), texto = box.querySelector('[data-f=texto]').value.trim();
+        if (!titulo || !texto) return toast('Preencha o título e o texto');
+        e.target.disabled = true;
+        const { error } = await sb.from('mensagens_padrao').upsert({ chave: k, titulo, texto, ordem: i });
+        e.target.disabled = false;
+        if (error) return toast('Erro ao salvar. Confira a tabela mensagens_padrao.');
+        Object.assign(m, { titulo, texto }); toast('Mensagem salva ✅');
+      }
+      if (a === 'reset') {
+        if (!confirm('Voltar esta mensagem ao texto original?')) return;
+        const { error } = await sb.from('mensagens_padrao').delete().eq('chave', k);
+        if (error && $('msgErro').hidden) return toast('Erro ao restaurar');
+        Object.assign(m, msgPadraoDe(k)); renderMsgs(); toast('Texto original restaurado');
+      }
+      if (a === 'del') {
+        if (!confirm(`Excluir a mensagem "${m.titulo}"?`)) return;
+        await sb.from('mensagens_padrao').delete().eq('chave', k);
+        msgs.splice(i, 1); renderMsgs(); toast('Mensagem excluída');
+      }
+    });
+
+    /* Enviar ao cliente */
+    const preencher = (t, p) => {
+      const c = p.cliente || {};
+      const v = {
+        nome: String(c.nome || '').trim().split(' ')[0] || 'cliente',
+        pedido: p.id, total: R(p.total_cents),
+        itens: (p.itens || []).map(i => `${i.qtd}x ${i.nome}`).join('\n'),
+        endereco: p.entrega === 'entrega' ? `${c.end || ''}, ${c.bairro || ''}` : ENDERECO_LOJA,
+        pagamento: p.pagamento || ''
+      };
+      return t.replace(/\{(\w+)\}/g, (x, k) => k in v ? v[k] : x);
+    };
+    async function abrirMsg(id) {
+      pedMsg = pedidos.find(p => p.id == id); if (!pedMsg) return;
+      if (!msgCarregadas) await carregarMsgs();
+      $('mSel').innerHTML = msgs.map(m => `<option value="${esc(m.chave)}">${esc(m.titulo)}</option>`).join('');
+      const s = SUGERE[pedMsg.status]; if (s && msgs.some(m => m.chave === s)) $('mSel').value = s;
+      const c = pedMsg.cliente || {};
+      $('mPara').textContent = `Para: ${c.nome || ''} · ${c.tel || ''} · Pedido #${pedMsg.id}`;
+      trocaMsg(); $('dlgM').showModal();
+    }
+    function trocaMsg() {
+      const m = msgs.find(x => x.chave === $('mSel').value);
+      $('mTxt').value = m ? preencher(m.texto, pedMsg) : '';
+    }
+    $('mSel').onchange = trocaMsg;
+    $('xMsg').onclick = () => $('dlgM').close();
+    $('mCopiar').onclick = async () => {
+      try { await navigator.clipboard.writeText($('mTxt').value); toast('Mensagem copiada ✅'); }
+      catch { $('mTxt').select(); toast('Selecione e copie o texto'); }
+    };
+    $('mEnviar').onclick = () => {
+      const txt = $('mTxt').value.trim(); if (!txt) return toast('A mensagem está vazia');
+      let tel = String((pedMsg.cliente || {}).tel || '').replace(/\D/g, '');
+      if (tel.length < 10) return toast('Telefone do cliente inválido');
+      if (!tel.startsWith('55') || tel.length < 12) tel = '55' + tel;
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+    };
+
     /* ===== Abas e login ===== */
     $('abas').addEventListener('click', e => {
       const a = e.target.dataset.aba; if (!a) return;
@@ -596,9 +754,11 @@
       document.querySelectorAll('#abas .cat').forEach(b => b.classList.toggle('ativo', b.dataset.aba === a));
       $('abaDash').hidden = a !== 'dash'; $('abaPedidos').hidden = a !== 'pedidos';
       $('abaProdutos').hidden = a !== 'produtos'; $('abaAgenda').hidden = a !== 'agenda';
+      $('abaMensagens').hidden = a !== 'mensagens';
       if (a === 'dash') carregarDash();
       if (a === 'produtos' && !prodCarregados) carregarProdutos();
       if (a === 'agenda' && !agCarregada) carregarAgenda();
+      if (a === 'mensagens' && !msgCarregadas) carregarMsgs();
     });
     async function iniciar() {
       const { data: { session } } = await sb.auth.getSession();
