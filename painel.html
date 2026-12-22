@@ -14,6 +14,9 @@
   <link rel="apple-touch-icon" href="/public/logo-circular.png?v=2">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#d6336c">
 </head>
 
 <body class="painel-page">
@@ -776,6 +779,7 @@
     $('sair').onclick = async () => { await sb.auth.signOut(); location.reload(); };
     iniciar();
   </script>
+  <script src="/notificacoes.js"></script>
 </body>
 
 </html>

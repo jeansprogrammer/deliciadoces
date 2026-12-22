@@ -4,5 +4,6 @@
   "functions": { "api/og.js": { "includeFiles": "produto.html" } },
   "rewrites": [
     { "source": "/produto", "has": [{ "type": "query", "key": "id" }], "destination": "/api/og" }
-  ]
+  ],
+  "crons": [{ "path": "/api/lembrete", "schedule": "0 11 * * *" }]
 }

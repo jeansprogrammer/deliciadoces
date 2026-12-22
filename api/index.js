@@ -1,3 +1,5 @@
+const { avisarPedido } = require('./_push');
+
 const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
 
@@ -91,7 +93,7 @@ async function criarPedido(body = {}) {
   const linhas = itens.map(i => {
     const qtd = Number(i.qtd);
     if (!Number.isInteger(qtd) || qtd < 1 || qtd > 99) fail('Quantidade inválida.');
-    if (i.bolo) return { ...calcBolo(i.bolo), qtd };
+    if (i.bolo) return { ...calcBolo(i.bolo), qtd, bolo: { data: i.bolo.data, hora: i.bolo.hora } }; // data/hora: usadas no aviso e no lembrete
     const p = map[i.id]; if (!p) fail('Produto indisponível.');
     const sel = Array.isArray(i.sel) ? i.sel : [];
     const det = []; let unit = 0;
@@ -114,6 +116,10 @@ async function criarPedido(body = {}) {
     method: 'POST',
     body: JSON.stringify({ cliente: c, itens: linhas, entrega, pagamento, troco, subtotal_cents: cents(sub), taxa_cents: cents(taxa), total_cents: cents(sub + taxa) })
   });
+
+  // Avisa a Jamile. Precisa do await: na Vercel a função congela assim que responde.
+  // Se o aviso falhar, o pedido já está salvo e segue normalmente.
+  try { await avisarPedido(row); } catch (e) { console.error('aviso:', e.message); }
 
   let t = `*🧁 NOVO PEDIDO #${row.id} - Delícia Doces*\n\n`;
   linhas.forEach(l => { t += `*${l.qtd}x ${l.nome}* - ${R(l.unit * l.qtd)}\n${l.det.map(d => '   • ' + d).join('\n')}\n\n`; });
