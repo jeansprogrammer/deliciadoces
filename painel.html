@@ -766,7 +766,10 @@
     async function iniciar() {
       const { data: { session } } = await sb.auth.getSession();
       $('login').hidden = !!session; $('app').hidden = !session; $('sair').hidden = !session;
-      if (session) { carregarDash(); carregar(); tempoReal(); }
+      if (session) {
+        carregarDash(); carregar(); tempoReal();
+        window.Notif?.iniciar(sb, { aoChegar: () => carregar() });
+      }
     }
     $('login').addEventListener('submit', async e => {
       e.preventDefault();
