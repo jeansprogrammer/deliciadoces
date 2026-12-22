@@ -1,5 +1,17 @@
 const webpush = require('web-push');
 
+let pushOk = false;
+try {
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT,
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+  );
+  pushOk = true;
+} catch (e) {
+  console.error('VAPID inválido, push desativado:', e.message);
+}
+
 const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
 const PUB = (process.env.VAPID_PUBLIC || '').trim(), PRIV = (process.env.VAPID_PRIVATE || '').trim();

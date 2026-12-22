@@ -1,4 +1,6 @@
-const { avisarPedido } = require('./_push');
+let avisarPedido = async () => {};
+try { ({ avisarPedido } = require('./_push')); }
+catch (e) { console.error('push desativado:', e.message); }
 
 const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
