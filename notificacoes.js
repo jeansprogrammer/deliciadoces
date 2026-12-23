@@ -49,14 +49,27 @@
   }
 
   async function enviar(sub) {
-    const t = await token(); if (!t) return false;
+    const t = await token();
+    if (!t) throw new Error('sessão expirada, saia e entre de novo');
     const j = sub.toJSON();
     const r = await fetch('/api/push', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ endpoint: j.endpoint, keys: j.keys })
     });
-    return r.ok;
+    if (!r.ok) {
+      let m = ''; try { m = (await r.json()).erro || ''; } catch (_) {}
+      throw new Error(`API ${r.status}${m ? ': ' + m : ''}`);
+    }
+    return true;
+  }
+
+  async function chavePublica() {
+    const r = await fetch('/api/push');
+    if (!r.ok) throw new Error(`GET /api/push deu ${r.status}`);
+    const { key } = await r.json();
+    if (!key) throw new Error('chave VAPID_PUBLIC não configurada');
+    return key;
   }
 
   async function ativar() {
@@ -65,16 +78,17 @@
       if (await Notification.requestPermission() !== 'granted') return botao('🔕 Avisos bloqueados (libere nas configurações)', null);
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
-      const { key } = await (await fetch('/api/push')).json();
-      if (!key) throw new Error('sem chave');
+      const key = await chavePublica();
       const sub = (await reg.pushManager.getSubscription()) ||
         await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
-      if (!(await enviar(sub))) throw new Error('falha ao salvar');
+      await enviar(sub);
       btn.hidden = true;
-      new Notification('Avisos ativados ✅', { body: 'Você será avisada a cada novo pedido.', icon: '/public/logo-circular.png' });
+      try {
+        await reg.showNotification('Avisos ativados ✅', { body: 'Você será avisada a cada novo pedido.', icon: '/public/logo-circular.png' });
+      } catch (_) {} // o cadastro já deu certo; a notificação de teste é só um extra
     } catch (e) {
       console.error(e);
-      botao('⚠️ Não deu certo. Toque para tentar de novo', ativar);
+      botao(`⚠️ ${e.message || 'Erro'} · Toque para tentar de novo`, ativar);
     }
   }
 
@@ -88,7 +102,7 @@
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
-      if (sub) { enviar(sub).catch(() => {}); return; } // reaproveita e mantém cadastrado
+      if (sub) { enviar(sub).catch(e => console.error(e)); return; } // reaproveita e mantém cadastrado
     }
     botao('🔔 Ativar avisos', ativar);
   }
