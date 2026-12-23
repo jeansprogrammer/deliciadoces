@@ -1,22 +1,19 @@
-const webpush = require('web-push');
-
-let pushOk = false;
-try {
-  webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT,
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-  );
-  pushOk = true;
-} catch (e) {
-  console.error('VAPID inválido, push desativado:', e.message);
-}
-
 const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
 const KEY = (process.env.SUPABASE_SERVICE_KEY || '').trim().replace(/^["']|["']$/g, '');
-const PUB = (process.env.VAPID_PUBLIC || '').trim(), PRIV = (process.env.VAPID_PRIVATE || '').trim();
+const PUB = (process.env.VAPID_PUBLIC || '').trim();
+const PRIV = (process.env.VAPID_PRIVATE || '').trim();
 const VAPID_OK = !!(PUB && PRIV);
-if (VAPID_OK) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:contato@exemplo.com', PUB, PRIV);
+
+/* web-push é ES Module: só pode ser carregado com import() dinâmico */
+let _wp;
+async function getWebPush() {
+  if (!_wp) {
+    const m = await import('web-push');
+    _wp = m.default || m;
+    _wp.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:contato@exemplo.com', PUB, PRIV);
+  }
+  return _wp;
+}
 
 const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -33,6 +30,7 @@ async function sb(path, opt = {}) {
 async function notificar(payload) {
   try {
     if (!VAPID_OK) return console.error('push: faltam VAPID_PUBLIC / VAPID_PRIVATE');
+    const webpush = await getWebPush();
     const subs = await sb('push_subscriptions?select=endpoint,p256dh,auth');
     const dados = JSON.stringify(payload);
     await Promise.all(subs.map(async s => {
