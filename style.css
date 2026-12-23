@@ -566,3 +566,40 @@ dialog.carga p{font-weight:600}
 .spin.grande{width:40px;height:40px;border-width:4px;color:var(--cta)}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:giro 1.6s linear infinite!important}}
+
+.carga{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;
+  background:rgba(40,10,60,.55);backdrop-filter:blur(3px);padding:20px}
+.carga.on{display:flex}
+.carga-box{background:#fff;border-radius:20px;padding:26px 24px;width:min(320px,100%);text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.3);display:grid;gap:12px;justify-items:center}
+.carga-box b{color:#4a1260;font-size:1rem}
+.carga-box small{color:#777;min-height:1em}
+.carga-spin{width:46px;height:46px;border-radius:50%;border:5px solid #f0d6f5;border-top-color:#8e24aa;
+  animation:cgSpin .8s linear infinite}
+.carga-bar{width:100%;height:8px;border-radius:99px;background:#f0d6f5;overflow:hidden}
+.carga-bar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#d6336c,#8e24aa);transition:width .3s ease}
+@keyframes cgSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.carga-spin{animation-duration:2s}}
+
+/* ===== Pop-up de confirmação e carregamento (painel) ===== */
+dialog.conf{border:none;background:transparent;padding:0;overflow:visible;margin:auto;width:min(360px,calc(100% - 32px))}
+dialog.conf[open]{animation:up .2s}
+dialog.conf::backdrop,dialog.carga::backdrop{background:rgba(35,26,38,.55)}
+dialog.conf .modal-box{width:100%;max-width:none;background:var(--sup);border-radius:var(--r);padding:calc(var(--s)*3);box-shadow:var(--sh-h);text-align:center}
+.conf .modal-box h2{font-size:var(--fs-h3);color:var(--txt);margin-bottom:calc(var(--s)*3)}
+.conf .modal-box h2:has(+ p:not([hidden])){margin-bottom:var(--s)}
+.conf .modal-box p{margin-bottom:calc(var(--s)*3);font-size:var(--fs-sm);color:var(--cinza)}
+.conf .modal-ac{display:grid;grid-template-columns:1fr 1fr;gap:var(--s)}
+.conf .btn-perigo{background:var(--erro)}
+.conf .btn-perigo:hover{background:#8F1E18}
+.conf-ic{font-size:2.25rem;line-height:1;margin-bottom:var(--s)}
+
+dialog.carga{border:none;border-radius:var(--r);padding:calc(var(--s)*3) calc(var(--s)*4);margin:auto;text-align:center;background:var(--sup);color:var(--txt);box-shadow:var(--sh-h)}
+dialog.carga[open]{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1.5)}
+dialog.carga p{font-weight:600}
+
+.spin{display:inline-block;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:giro .7s linear infinite;vertical-align:-.125em;flex-shrink:0}
+.spin.grande{width:40px;height:40px;border-width:4px;color:var(--cta)}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:giro 1.6s linear infinite!important}}

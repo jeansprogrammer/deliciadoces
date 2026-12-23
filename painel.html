@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 
-<head>
-  <script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -17,6 +16,20 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#d6336c">
+  <style>
+    /* Tela de carregamento (spinner + barra de progresso) */
+    dialog.cg{border:none;border-radius:20px;padding:26px 24px;width:min(320px,calc(100% - 32px));margin:auto;text-align:center;background:#fff;color:#4a1260;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+    dialog.cg[open]{display:grid;gap:12px;justify-items:center;animation:up .2s}
+    dialog.cg::backdrop{background:rgba(40,10,60,.55);backdrop-filter:blur(3px)}
+    dialog.cg b{font-size:1rem;font-weight:600}
+    dialog.cg small{color:#777;min-height:1em}
+    .cg-spin{width:46px;height:46px;border-radius:50%;border:5px solid #f0d6f5;border-top-color:#8e24aa;animation:cgGiro .8s linear infinite}
+    .cg-bar{width:100%;height:8px;border-radius:99px;background:#f0d6f5;overflow:hidden}
+    .cg-bar[hidden]{display:none}
+    .cg-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#d6336c,#8e24aa);transition:width .3s ease}
+    @keyframes cgGiro{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.cg-spin{animation-duration:2s!important}}
+  </style>
 </head>
 
 <body class="painel-page">
@@ -226,6 +239,27 @@
     </div>
   </dialog>
 
+  <!-- Confirmação -->
+  <dialog class="conf" id="dlgConf">
+    <div class="modal-box" role="alertdialog" aria-labelledby="confT">
+      <div class="conf-ic" id="confIc">🗑️</div>
+      <h2 id="confT"></h2>
+      <p id="confP" hidden></p>
+      <div class="modal-ac">
+        <button type="button" class="btn btn-sec" id="confNo">Cancelar</button>
+        <button type="button" class="btn btn-perigo" id="confOk">Excluir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Carregando -->
+  <dialog class="cg" id="dlgCarga" aria-live="polite">
+    <div class="cg-spin" aria-hidden="true"></div>
+    <b id="cargaT">Salvando...</b>
+    <div class="cg-bar" id="cargaBar" hidden><i></i></div>
+    <small id="cargaSub"></small>
+  </dialog>
+
   <div class="toast" id="toast" role="status"></div>
 
   <script type="module">
@@ -242,6 +276,42 @@
     const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
     let filtro = 'Ativos', pedidos = [], canal = null, aba = 'dash';
+
+    /* ===== Pop-up de confirmação e carregamento ===== */
+    function confirmar(titulo, { texto = '', ok = 'Excluir', icone = '🗑️', perigo = true } = {}) {
+      return new Promise(res => {
+        const d = $('dlgConf'), b = $('confOk');
+        $('confIc').textContent = icone; $('confT').textContent = titulo;
+        $('confP').textContent = texto; $('confP').hidden = !texto;
+        b.textContent = ok; b.classList.toggle('btn-perigo', perigo);
+        d.returnValue = '';
+        d.onclose = () => res(d.returnValue === 'ok');
+        d.onclick = e => { if (e.target === d) d.close(); };
+        $('confNo').onclick = () => d.close();
+        b.onclick = () => { d.returnValue = 'ok'; d.close(); };
+        d.showModal(); $('confNo').focus();
+      });
+    }
+    /* carga(true, 'texto') abre · carga(false) fecha · carga.prog(a, b) mostra a barra */
+    function carga(on, txt = 'Salvando...') {
+      const d = $('dlgCarga');
+      if (on) {
+        $('cargaT').textContent = txt; $('cargaBar').hidden = true; $('cargaSub').textContent = '';
+        if (!d.open) d.showModal();
+      } else if (d.open) d.close();
+    }
+    carga.texto = t => { $('cargaT').textContent = t; };
+    carga.prog = (a, b) => {
+      if (!b) return;
+      $('cargaBar').hidden = false;
+      $('cargaBar').firstElementChild.style.width = Math.round(a / b * 100) + '%';
+      $('cargaSub').textContent = `${a} de ${b} enviado(s)`;
+    };
+    $('dlgCarga').addEventListener('cancel', e => e.preventDefault()); // Esc não fecha durante o salvamento
+    function carregando(btn, on, txt) {
+      if (on) { btn.dataset.t = btn.textContent; btn.innerHTML = `<span class="spin" aria-hidden="true"></span> ${txt}`; btn.disabled = true; }
+      else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false; }
+    }
 
     /* ===== DASHBOARD ===== */
     let periodo = 7;
@@ -390,18 +460,24 @@
       if (nome.length < 2) return toast('Informe o nome da categoria');
       if (CATS.some(c => c.toLowerCase() === nome.toLowerCase())) return toast('Essa categoria já existe');
       const ordem = Math.max(0, ...cats.map(c => c.ordem || 0)) + 1;
-      const { error } = await sb.from('categorias').insert({ nome, ordem });
-      if (error) return toast('Erro ao criar categoria');
-      $('novaC').value = ''; await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria criada ✅');
+      carga(true, 'Adicionando categoria...');
+      try {
+        const { error } = await sb.from('categorias').insert({ nome, ordem });
+        if (error) return toast('Erro ao criar categoria');
+        $('novaC').value = ''; await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria criada ✅');
+      } finally { carga(false); }
     });
     $('listaC').addEventListener('click', async e => {
       const id = e.target.dataset.delc; if (!id) return;
       const c = cats.find(x => x.id == id), q = produtos.filter(p => p.cat === c.nome).length;
       if (q) return toast(`Mova os ${q} produto(s) de "${c.nome}" para outra categoria antes`);
-      if (!confirm(`Apagar a categoria "${c.nome}"?`)) return;
-      const { error } = await sb.from('categorias').delete().eq('id', id);
-      if (error) return toast('Erro ao apagar');
-      await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria apagada');
+      if (!await confirmar(`Apagar a categoria "${c.nome}"?`, { ok: 'Apagar', icone: '🏷️' })) return;
+      carga(true, 'Apagando...');
+      try {
+        const { error } = await sb.from('categorias').delete().eq('id', id);
+        if (error) return toast('Erro ao apagar');
+        await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria apagada');
+      } finally { carga(false); }
     });
 
     /* ===== PRODUTOS ===== */
@@ -538,6 +614,21 @@
     $('cancelar').onclick = () => $('dlg').close();
     $('xProd').onclick = () => $('dlg').close();
 
+    /* reduz fotos grandes (máx. 1600 px) antes de enviar */
+    async function reduzir(f) {
+      if (!f.type.startsWith('image/') || f.type === 'image/gif' || f.size < 300 * 1024) return f;
+      try {
+        const bmp = await createImageBitmap(f);
+        const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+        return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+      } catch { return f; }
+    }
+
     $('fProd').addEventListener('submit', async e => {
       e.preventDefault(); syncGrupos();
       const err = m => { $('errP').textContent = m; if (m) $('errP').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, nome = F.nome.value.trim();
@@ -545,18 +636,25 @@
       if (!F.cat.value) return err('Escolha uma categoria.');
       if (!ed.grupos.length) return err('Adicione ao menos 1 grupo de opções.');
       if (ed.grupos.some(g => !g.t || g.ops.some(o => !o.n))) return err('Preencha o título de cada grupo e o nome de cada opção.');
-      const btn = $('salvar'); btn.disabled = true; btn.textContent = 'Salvando...'; err('');
+      const btn = $('salvar'); err('');
+      const novas = ed.midias.filter(m => m.f).length; let feitos = 0;
+      carregando(btn, true, 'Salvando...');
+      carga(true, novas ? 'Enviando fotos e vídeos...' : (ed.id ? 'Salvando alterações...' : 'Adicionando produto...'));
+      carga.prog(0, novas);
       try {
-        const urls = [];
-        for (const m of ed.midias) {
-          if (!m.f) { urls.push(m.u); continue; }
-          const ext = (m.f.name.split('.').pop() || (m.v ? 'mp4' : 'jpg')).toLowerCase();
+        const urls = await Promise.all(ed.midias.map(async m => {
+          if (!m.f) return m.u;
+          const f = await reduzir(m.f);
+          const ext = (f.name.split('.').pop() || (m.v ? 'mp4' : 'jpg')).toLowerCase();
           const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-          const up = await sb.storage.from('produtos').upload(path, m.f, { cacheControl: '31536000', contentType: m.f.type });
+          const up = await sb.storage.from('produtos').upload(path, f, { cacheControl: '31536000', contentType: f.type });
           if (up.error) throw up.error;
-          urls.push(sb.storage.from('produtos').getPublicUrl(path).data.publicUrl);
-        }
+          carga.prog(++feitos, novas);
+          return sb.storage.from('produtos').getPublicUrl(path).data.publicUrl;
+        }));
+        carga.texto('Salvando produto...');
         const img = urls.join('\n') || null;
+
         const row = {
           cat: F.cat.value, nome, descricao: F.descricao.value.trim() || null, img,
           grupos: ed.grupos.map(({ t, obg, ops }) => ({ t, obg, ops: ops.map(({ n, p }) => ({ n, p })) })),
@@ -570,13 +668,16 @@
         produtos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || a.id - b.id);
         $('dlg').close(); renderProdutos(); toast('Produto salvo ✅');
       } catch (x) { console.error(x); err('Erro ao salvar. Verifique a conexão e tente novamente.'); }
-      finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+      finally { carregando(btn, false); carga(false); }
     });
     $('excluir').onclick = async () => {
-      if (!confirm(`Excluir "${ed.nome}" definitivamente?\n\nSe quiser só esconder dos clientes, use o botão de visibilidade.`)) return;
-      const { error } = await sb.from('produtos').delete().eq('id', ed.id);
-      if (error) return toast('Erro ao excluir');
-      produtos = produtos.filter(p => p.id !== ed.id); $('dlg').close(); renderProdutos(); toast('Produto excluído');
+      if (!await confirmar(`Excluir "${ed.nome}"?`, { texto: 'Isso apaga o produto de vez. Se quiser só esconder dos clientes, use o botão de visibilidade.', ok: 'Excluir' })) return;
+      carga(true, 'Excluindo...');
+      try {
+        const { error } = await sb.from('produtos').delete().eq('id', ed.id);
+        if (error) return toast('Erro ao excluir');
+        produtos = produtos.filter(p => p.id !== ed.id); $('dlg').close(); renderProdutos(); toast('Produto excluído');
+      } finally { carga(false); }
     };
 
     /* ===== AGENDA ===== */
@@ -620,9 +721,9 @@
       const abre = $('agAbre').value, fecha = $('agFecha').value;
       if (!abre || !fecha || abre >= fecha) return toast('O fechamento deve ser depois da abertura');
       if (!ag.dias.length) return toast('Marque ao menos 1 dia de trabalho');
-      const b = $('agSalvar'); b.disabled = true; b.textContent = 'Salvando...';
+      const b = $('agSalvar'); carregando(b, true, 'Salvando...');
       const { error } = await sb.from('agenda').upsert({ id: 1, abre, fecha, dias: [...ag.dias].sort() });
-      b.disabled = false; b.textContent = 'Salvar horários';
+      carregando(b, false);
       if (error) return toast('Erro ao salvar');
       ag.abre = abre; ag.fecha = fecha; toast('Horários salvos ✅');
     });
@@ -632,17 +733,23 @@
       if (!ini) return toast('Informe o primeiro dia');
       if (fim < ini) return toast('O último dia vem antes do primeiro');
       if (fim < hoje) return toast('Essa data já passou');
-      const { error } = await sb.from('folgas').insert({ inicio: ini, fim, motivo: $('fgMot').value.trim() || null });
-      if (error) return toast('Erro ao salvar a folga');
-      $('fFolga').reset(); await carregarAgenda(); toast('Folga marcada ✅');
+      carga(true, 'Salvando folga...');
+      try {
+        const { error } = await sb.from('folgas').insert({ inicio: ini, fim, motivo: $('fgMot').value.trim() || null });
+        if (error) return toast('Erro ao salvar a folga');
+        $('fFolga').reset(); await carregarAgenda(); toast('Folga marcada ✅');
+      } finally { carga(false); }
     });
     $('listaF').addEventListener('click', async e => {
       const id = e.target.dataset.delf; if (!id) return;
       const f = folgas.find(x => x.id == id);
-      if (!confirm(`Remover a folga de ${dBR(f.inicio)}${f.inicio === f.fim ? '' : ' a ' + dBR(f.fim)}?`)) return;
-      const { error } = await sb.from('folgas').delete().eq('id', id);
-      if (error) return toast('Erro ao remover');
-      folgas = folgas.filter(x => x.id != id); renderAgenda(); toast('Folga removida');
+      if (!await confirmar(`Remover a folga de ${dBR(f.inicio)}${f.inicio === f.fim ? '' : ' a ' + dBR(f.fim)}?`, { ok: 'Remover', icone: '🗓️' })) return;
+      carga(true, 'Removendo...');
+      try {
+        const { error } = await sb.from('folgas').delete().eq('id', id);
+        if (error) return toast('Erro ao remover');
+        folgas = folgas.filter(x => x.id != id); renderAgenda(); toast('Folga removida');
+      } finally { carga(false); }
     });
     $('agErro').addEventListener('click', e => { if (e.target.id === 'tentarA') carregarAgenda(); });
 
@@ -692,22 +799,28 @@
       if (a === 'save') {
         const titulo = box.querySelector('[data-f=titulo]').value.trim(), texto = box.querySelector('[data-f=texto]').value.trim();
         if (!titulo || !texto) return toast('Preencha o título e o texto');
-        e.target.disabled = true;
+        carregando(e.target, true, 'Salvando...');
         const { error } = await sb.from('mensagens_padrao').upsert({ chave: k, titulo, texto, ordem: i });
-        e.target.disabled = false;
+        carregando(e.target, false);
         if (error) return toast('Erro ao salvar. Confira a tabela mensagens_padrao.');
         Object.assign(m, { titulo, texto }); toast('Mensagem salva ✅');
       }
       if (a === 'reset') {
-        if (!confirm('Voltar esta mensagem ao texto original?')) return;
-        const { error } = await sb.from('mensagens_padrao').delete().eq('chave', k);
-        if (error && $('msgErro').hidden) return toast('Erro ao restaurar');
-        Object.assign(m, msgPadraoDe(k)); renderMsgs(); toast('Texto original restaurado');
+        if (!await confirmar('Voltar esta mensagem ao texto original?', { ok: 'Restaurar', icone: '↩️', perigo: false })) return;
+        carga(true, 'Restaurando...');
+        try {
+          const { error } = await sb.from('mensagens_padrao').delete().eq('chave', k);
+          if (error && $('msgErro').hidden) return toast('Erro ao restaurar');
+          Object.assign(m, msgPadraoDe(k)); renderMsgs(); toast('Texto original restaurado');
+        } finally { carga(false); }
       }
       if (a === 'del') {
-        if (!confirm(`Excluir a mensagem "${m.titulo}"?`)) return;
-        await sb.from('mensagens_padrao').delete().eq('chave', k);
-        msgs.splice(i, 1); renderMsgs(); toast('Mensagem excluída');
+        if (!await confirmar(`Excluir a mensagem "${m.titulo}"?`, { ok: 'Excluir', icone: '💬' })) return;
+        carga(true, 'Excluindo...');
+        try {
+          await sb.from('mensagens_padrao').delete().eq('chave', k);
+          msgs.splice(i, 1); renderMsgs(); toast('Mensagem excluída');
+        } finally { carga(false); }
       }
     });
 
