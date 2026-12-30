@@ -603,3 +603,48 @@ dialog.carga p{font-weight:600}
 .spin.grande{width:40px;height:40px;border-width:4px;color:var(--cta)}
 @keyframes giro{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:giro 1.6s linear infinite!important}}
+
+/* ===== Data e hora: não estourar a largura no iPhone ===== */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 48px;
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+}
+
+/* Texto interno do Safari */
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  display: block;
+  min-width: 0;
+  min-height: 1.4em;
+  margin: 0;
+  text-align: left;
+}
+
+/* Colunas e caixas que seguram os campos também podem encolher */
+.agrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.agrid > *,
+*:has(> input[type="date"]),
+*:has(> input[type="time"]) { min-width: 0; max-width: 100%; }
+fieldset { min-width: 0; }
+
+/* Telas estreitas: um campo por linha */
+@media (max-width: 420px) {
+  .agrid { grid-template-columns: minmax(0, 1fr) !important; }
+}
