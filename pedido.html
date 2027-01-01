@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Seu pedido | Delícia Doces</title>
+<link rel="icon" type="image/png" href="/public/logo-circular.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Poppins,sans-serif;background:#FAF8F9;color:#231A26;line-height:1.6}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #E7E1E6}
+.head{max-width:720px;margin:auto;height:72px;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
+.head img{height:48px}
+.voltar{border:1px solid #E7E1E6;border-radius:12px;padding:8px 14px;color:inherit;text-decoration:none;font-weight:600}
+main{max-width:720px;margin:auto;padding:24px 16px 48px}
+.cena{aspect-ratio:3/2;border-radius:16px;overflow:hidden;background:#FCE8F3}
+.cena svg{width:100%;height:100%;display:block}
+h1{font-size:1.6rem;color:#5E1278;margin-top:20px}
+.st{font-weight:600;color:#C9358F;margin-bottom:16px}
+.box{background:#fff;border:1px solid #E7E1E6;border-radius:16px;padding:20px;margin-bottom:16px}
+.item,.lin{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.item{border-bottom:1px solid #E7E1E6}
+.item:last-child{border:0}
+small{display:block;color:#5F5566;overflow-wrap:anywhere}
+.tot{font-weight:700;font-size:1.125rem}
+#demo{display:flex;flex-wrap:wrap;gap:6px}
+#demo button{font:inherit;font-size:.8rem;padding:6px 10px;border:1px solid #C9358F;background:#fff;border-radius:20px}
+.bob{animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.mexe{animation:mexe 1.4s ease-in-out infinite alternate;transform-origin:150px 140px}
+@keyframes mexe{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.vapor{animation:vapor 2s linear infinite;opacity:0}
+@keyframes vapor{30%{opacity:.8}to{transform:translateY(-35px);opacity:0}}
+.gira{animation:gira .7s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gira{to{transform:rotate(360deg)}}
+.rua{animation:rua .6s linear infinite}
+@keyframes rua{to{transform:translateX(-60px)}}
+.nuvem{animation:nuvem 9s linear infinite}
+@keyframes nuvem{from{transform:translateX(320px)}to{transform:translateX(-100px)}}
+.pisca{animation:pisca 1.2s ease-in-out infinite alternate}
+@keyframes pisca{to{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.cena *{animation-duration:8s!important}}
+</style>
+</head>
+<body>
+<header><div class="head">
+  <img src="/public/logo.png" alt="Delícia Doces">
+  <a class="voltar" id="zap" href="https://wa.me/5587981335589">← WhatsApp</a>
+</div></header>
+<main>
+  <div class="cena" id="cena" role="img"></div>
+  <h1 id="titulo">Seu Pedido</h1>
+  <p class="st" id="st" aria-live="polite">Carregando...</p>
+  <div id="info"></div>
+  <div id="demo"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const R = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const svg = x => `<svg viewBox="0 0 300 200">${x}</svg>`;
+const txt = (x, y, t, s = 40, c = '') => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" class="${c}">${t}</text>`;
+const bolo = (x, y) => `<g transform="translate(${x} ${y})"><rect x="-30" y="-24" width="60" height="24" rx="5" fill="#6B3E26"/><rect x="-30" y="-32" width="60" height="12" rx="6" fill="#C9358F"/><rect x="-2" y="-46" width="4" height="14" fill="#5E1278"/><circle class="pisca" cx="0" cy="-50" r="4" fill="#FF9A3C"/></g>`;
+
+const CENAS = {
+  'Novo': ['Pedido recebido! Aguardando o preparo', svg(`<g class="bob">${txt(150,120,'🧾',70)}</g>${txt(80,60,'✨',24,'pisca')}${txt(225,150,'✨',24,'pisca')}`)],
+  'Em preparo': ['👩‍🍳 Seu pedido está em preparo', svg(`<rect y="165" width="300" height="35" fill="#E7C9A9"/>
+    ${[125,150,175].map((x,i)=>`<path class="vapor" style="animation-delay:${i*.6}s" d="M${x} 95q-9-10 0-20t0-20" fill="none" stroke="#C9358F" stroke-width="4" stroke-linecap="round"/>`).join('')}
+    <g class="mexe"><rect x="146" y="50" width="8" height="90" rx="4" fill="#8A5A36"/></g>
+    <path d="M90 110h120q-5 58-60 58t-60-58z" fill="#5E1278"/><rect x="84" y="104" width="132" height="12" rx="6" fill="#C9358F"/>
+    ${txt(48,160,'🥚',30)}${txt(255,160,'🍓',30)}`)],
+  'Saiu para entrega': ['🛵 Seu pedido saiu para entrega', svg(`<rect width="300" height="200" fill="#DDF0FA"/><g class="nuvem">${txt(40,50,'☁️')}</g>
+    <rect y="155" width="300" height="45" fill="#4A4250"/><g class="rua">${[0,1,2,3,4,5].map(i=>`<rect x="${i*60}" y="176" width="30" height="5" fill="#fff"/>`).join('')}</g>
+    <g class="bob" style="animation-duration:.25s">${bolo(104,108)}<path d="M72 110h70l10 25h45l8-55h14l-12 68H78z" fill="#C9358F"/><path d="M205 80h25" stroke="#231A26" stroke-width="6" stroke-linecap="round"/></g>
+    ${[100,207].map(x=>`<g class="gira"><circle cx="${x}" cy="150" r="17" fill="#231A26"/><path d="M${x-12} 150h24M${x} 138v24" stroke="#fff" stroke-width="3"/></g>`).join('')}`)],
+  'Pronto p/ retirada': ['🎉 Pronto! Pode vir buscar', svg(`<rect x="60" y="60" width="180" height="120" fill="#fff"/>
+    <path d="M50 65l20-30h160l20 30z" fill="#C9358F"/>${[70,110,150,190].map(x=>`<circle cx="${x+20}" cy="65" r="20" fill="#C9358F"/>`).join('')}
+    <rect x="75" y="140" width="150" height="40" fill="#5E1278"/><g class="bob">${bolo(150,138)}</g>${txt(35,120,'🔔',32,'pisca')}${txt(265,120,'✨',32,'pisca')}<rect y="180" width="300" height="20" fill="#E7C9A9"/>`)],
+  'Concluído': ['💜 Pedido concluído. Obrigada!', svg(`<g class="bob">${txt(150,125,'💜',80)}</g>${txt(70,70,'🎉',34,'pisca')}${txt(235,155,'🎊',34,'pisca')}`)],
+  'Cancelado': ['Pedido cancelado. Fale com a gente', svg(`<g class="bob">${txt(150,125,'😢',80)}</g>`)]
+};
+
+let statusAtual, pedidoCarregado = false;
+function render(p) {
+  pedidoCarregado = true;
+  $('titulo').textContent = `Seu Pedido #${p.id}`;
+  if (p.status !== statusAtual) {
+    statusAtual = p.status;
+    const [legenda, cena] = CENAS[p.status] || CENAS['Novo'];
+    $('st').textContent = legenda; $('cena').innerHTML = cena; $('cena').setAttribute('aria-label', legenda);
+  }
+  $('zap').href = 'https://wa.me/5587981335589?text=' + encodeURIComponent(`Oi! Sobre o meu pedido #${p.id}`);
+  $('info').innerHTML = `<div class="box">${p.itens.map(i => `<div class="item"><div><b>${i.qtd}x ${esc(i.nome)}</b>${(i.det || []).map(d => `<small>${esc(d)}</small>`).join('')}</div><b>${R(i.unit * i.qtd)}</b></div>`).join('')}</div>
+  <div class="box"><b>${p.entrega === 'entrega' ? '🛵 Entrega' : '🏠 Retirada'}</b><small>${esc(p.local)}</small>
+    <small>💳 ${esc(p.pagamento)}${p.troco ? ' · troco para ' + esc(p.troco) : ''}</small></div>
+  <div class="box"><div class="lin"><span>Subtotal</span><span>${R(p.subtotal_cents / 100)}</span></div>
+    <div class="lin"><span>Taxa de entrega</span><span>${p.taxa_cents ? R(p.taxa_cents / 100) : 'Grátis'}</span></div>
+    <div class="lin tot"><span>Total</span><span>${R(p.total_cents / 100)}</span></div></div>`;
+}
+
+const token = new URLSearchParams(location.search).get('t');
+async function buscar() {
+  if (document.hidden && pedidoCarregado) return;
+  try {
+    const r = await fetch('/api/pedido?t=' + encodeURIComponent(token || ''), { cache: 'no-store' });
+    if (r.status === 404) { $('st').textContent = 'Pedido não encontrado. Confira o link.'; $('info').innerHTML = $('cena').innerHTML = ''; return; }
+    if (!r.ok) throw new Error();
+    render(await r.json());
+  } catch { if (!pedidoCarregado) $('st').textContent = 'Não foi possível carregar. Tentando novamente...'; }
+}
+
+if (!location.protocol.startsWith('http')) { // só na prévia
+  const ex = { id: 12, entrega: 'entrega', local: 'Boa Vista', pagamento: 'Pix', subtotal_cents: 14000, taxa_cents: 800, total_cents: 14800,
+    itens: [{ nome: 'Bolo personalizado', qtd: 1, unit: 140, det: ['Tamanho: M', 'Massa: Chocolate'] }] };
+  Object.keys(CENAS).forEach(s => {
+    const b = document.createElement('button'); b.textContent = s;
+    b.onclick = () => render({ ...ex, status: s }); $('demo').appendChild(b);
+  });
+  render({ ...ex, status: 'Em preparo' });
+} else {
+  buscar(); setInterval(buscar, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+}
+</script>
+</body>
+</html>
