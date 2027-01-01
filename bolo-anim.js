@@ -1,4 +1,43 @@
-/* Montador de bolo 3D. Carregar DEPOIS do script.js */
+/* Montador de bolo 3D v4. Carregar DEPOIS do script.js */
+
+/* ===== Carregamento rápido: cache local + requisições em paralelo ===== */
+(() => {
+  const CHAVE = 'dd_bolo';
+  async function buscar() {
+    const h = { headers: { apikey: SBK } };
+    const hoje = new Date().toLocaleDateString('en-CA');
+    const json = url => fetch(url, h).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [d, ag, folgas] = await Promise.all([
+      fetch(API).then(r => { if (!r.ok) throw new Error('API ' + r.status); return r.json(); }),
+      json(`${SB}/rest/v1/agenda?select=abre,fecha,dias&id=eq.1`),
+      json(`${SB}/rest/v1/folgas?select=inicio,fim,motivo&fim=gte.${hoje}&order=inicio`)
+    ]);
+    const a = ag?.[0];
+    if (a) d.cfg.horario = { abre: a.abre.slice(0, 5), fecha: a.fecha.slice(0, 5), dias: a.dias };
+    d.cfg.folgas = folgas || [];
+    const guardar = { bolo: d.bolo, cfg: d.cfg };
+    try { localStorage.setItem(CHAVE, JSON.stringify(guardar)); } catch { }
+    return guardar;
+  }
+
+  dados = async function () {
+    let salvo = null;
+    try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch { }
+    if (!salvo?.bolo) return buscar();
+    buscar().then(novo => Object.assign(salvo, novo)).catch(console.error); // atualiza em segundo plano
+    return salvo;
+  };
+
+  /* Naked cake já vem selecionado */
+  const original = renderBolo;
+  renderBolo = function () {
+    if (bolo.sel.cobertura === undefined) {
+      const i = D.bolo.find(x => x.k === 'cobertura').ops.findIndex(o => o.n === 'Naked cake');
+      if (i >= 0) bolo.sel.cobertura = i;
+    }
+    original();
+  };
+})();
 (() => {
   const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const css = document.createElement('style');
@@ -143,7 +182,7 @@
     C[0].quer = massa;
     C[1].quer = COR[nomes[0]] || '';
     C[2].quer = COR[nomes[1] ?? nomes[0]] || '';
-    C[3].quer = COR[cob] || ''; C[3].novoTipo = cob;
+    C[3].quer = cob === 'Naked cake' ? '' : COR[cob] || ''; C[3].novoTipo = cob; // Naked cake: sem cobertura
     C[4].quer = massa && bolo.data && ate('data') ? '1' : '';
     C[5].quer = massa && bolo.tema && ate('tema') ? '1' : '';
 
