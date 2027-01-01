@@ -14,8 +14,8 @@
   .a-bolo div,.a-bolo svg{position:absolute}
   .a-prato{left:-12px;right:-12px;bottom:0;height:16px;border-radius:50%;background:linear-gradient(#fff,#DDD3DA);box-shadow:0 6px 12px rgba(0,0,0,.12)}
   .a-corpo{inset:0;opacity:0}
-  .a-massa{left:10px;right:10px;height:36px;border-radius:6px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12);transition:background .6s ${ease}}
-  .a-slot{left:16px;right:16px;height:10px;border-radius:5px;background:rgba(255,255,255,.4)}
+  .a-massa{left:10px;right:10px;height:128px;border-radius:8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12);transition:background .6s ${ease}}
+  .a-slot{left:10px;right:10px;height:10px;border-radius:5px;z-index:2}
   .a-slot div{inset:0;border-radius:5px}
   .a-cob{left:6px;bottom:8px;width:208px;height:136px;z-index:5;transition:opacity .4s ${ease}}
   .a-cob svg{left:0;top:0;overflow:visible}
@@ -42,7 +42,7 @@
     const corpo = div(raiz, 'a-corpo');
     st = {
       vis, raiz, corpo,
-      massas: [10, 56, 102].map(y => div(corpo, 'a-massa', { bottom: y + 'px' })),
+      massas: [div(corpo, 'a-massa', { bottom: '10px' })],
       slots: [46, 92].map(y => ({ el: div(corpo, 'a-slot', { bottom: y + 'px' }), y, cor: '' })),
       temMassa: false, cob: null, cobNome: '', topo: null, vela: null
     };
@@ -62,16 +62,16 @@
     const antigos = [...slot.el.children];
     if (!cor) { await Promise.all(antigos.map(a => anim(a, [{ opacity: 1 }, { opacity: 0 }], 400))); return antigos.forEach(a => a.remove()); }
     const novo = div(slot.el, '', { background: cor, clipPath: 'inset(0 100% 0 0)', boxShadow: 'inset 0 -2px 0 rgba(0,0,0,.15)' });
-    const apl = div(st.raiz, 'a-apl', { left: '16px', top: (240 - slot.y - 5 - 24) + 'px' });
+    const apl = div(st.raiz, 'a-apl', { left: '10px', top: (240 - slot.y - 5 - 24) + 'px' });
     apl.innerHTML = aplicador(cor);
     const pos = (x, y = 0) => `translate(${x}px,${y}px) rotate(-28deg)`;
     await anim(apl, [{ opacity: 0, transform: pos(60, -50) }, { opacity: 1, transform: pos(0) }], 500);
     await Promise.all([
-      anim(apl, [{ opacity: 1, transform: pos(0) }, { opacity: 1, transform: pos(188) }], 1100),
+      anim(apl, [{ opacity: 1, transform: pos(0) }, { opacity: 1, transform: pos(200) }], 1100),
       anim(novo, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], 1100)
     ]);
     antigos.forEach(a => a.remove());
-    await anim(apl, [{ opacity: 1, transform: pos(188) }, { opacity: 0, transform: pos(220, -45) }], 400);
+    await anim(apl, [{ opacity: 1, transform: pos(200) }, { opacity: 0, transform: pos(230, -45) }], 400);
     apl.remove();
   }
 
