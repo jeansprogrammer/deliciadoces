@@ -104,7 +104,7 @@
     const rx = 112 * abre, ry = 39 * abre, n = GOTAS.length - 1;
     const pts = GOTAS.map((g, i) => {
       const u = 1 - 2 * i / n;
-      const h = tipo === 'Naked cake' ? g * .15 : tipo === 'Ganache' ? 8 + g : 101;
+      const h = tipo === 'Naked cake' ? g * .15 : 101;
       return [150 + rx * u, 80 + ry * Math.sqrt(Math.max(0, 1 - u * u)) + desce * h];
     });
     let d = `M${150 - rx} 80A${rx} ${ry} 0 0 1 ${150 + rx} 80L${pts[0]}`;
