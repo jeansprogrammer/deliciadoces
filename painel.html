@@ -1048,6 +1048,67 @@
       }
     };
 
+    /* ===== GUIA DE USO ===== */
+    const GUIA = [
+      ['📊 Dashboard', [
+        'Escolha <b>7, 30 ou 90 dias</b> para ver o período.',
+        'Veja faturamento, número de pedidos, ticket médio e vendas de hoje. Pedidos cancelados não entram no faturamento.',
+        'Role a tela para ver vendas por dia, mais vendidos, pagamentos, entrega ou retirada e horário de pico.'
+      ]],
+      ['📋 Pedidos', [
+        'Pedidos novos aparecem sozinhos enquanto o painel está aberto.',
+        'Use os filtros no topo. <b>Ativos</b> mostra os que não foram concluídos nem cancelados.',
+        'Para mudar o andamento, escolha o <b>status</b> no pedido. O cliente vê a mudança na página de acompanhamento.',
+        'Toque no telefone para abrir o WhatsApp do cliente.',
+        'Em <b>Enviar mensagem ao cliente</b>, escolha o texto, ajuste se quiser e envie ou copie.'
+      ]],
+      ['🧁 Produtos', [
+        '<b>Novo:</b> toque em <b>+ Novo produto</b>, preencha nome, categoria, opções e preços e salve.',
+        '<b>Fotos e vídeos:</b> até 8 arquivos (fotos de 3 MB, vídeos de 30 MB). A 1ª foto é a capa. Use ‹ › para ordenar.',
+        '<b>Preços:</b> o 1º grupo define o preço base. Os outros somam ao valor (0 = incluso).',
+        '<b>Obrigatório:</b> o cliente precisa escolher uma opção do grupo.',
+        '<b>Ocultar:</b> desligue a chave na lista. O produto some do site sem ser apagado.',
+        '<b>Editar, duplicar ou excluir:</b> toque em <b>Editar</b>. A exclusão não pode ser desfeita.'
+      ]],
+      ['🏷️ Categorias', [
+        'Na aba Produtos, toque em <b>Categorias</b> para criar, renomear ou apagar.',
+        'Só dá para apagar uma categoria sem produtos.'
+      ]],
+      ['🗓️ Agenda', [
+        'Marque os dias de trabalho, os horários de abertura e fechamento e toque em <b>Salvar horários</b>.',
+        'Para folgar, informe o primeiro e o último dia. Para um dia só, deixe o último em branco.',
+        'Os clientes não conseguem encomendar bolo para dias de folga.'
+      ]],
+      ['💬 Mensagens', [
+        'Edite os textos e toque em <b>Salvar</b> em cada um.',
+        '<b>{nome}</b>, <b>{pedido}</b>, <b>{total}</b>, <b>{itens}</b>, <b>{endereco}</b> e <b>{pagamento}</b> são trocados pelos dados do pedido.',
+        'Crie textos com <b>+ Nova mensagem</b>. Nos textos originais, <b>Restaurar padrão</b> recupera o modelo.'
+      ]]
+    ];
+
+    const btnGuia = document.createElement('button');
+    btnGuia.type = 'button';
+    btnGuia.className = 'btn btn-sec';
+    btnGuia.textContent = '?';
+    btnGuia.title = 'Guia de Uso';
+    btnGuia.setAttribute('aria-label', 'Guia de Uso');
+    btnGuia.style.cssText = 'width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;font-size:1.2rem;font-weight:700;margin-left:auto;margin-right:8px';
+    $('sair').before(btnGuia);
+
+    const dlgGuia = document.createElement('dialog');
+    dlgGuia.className = 'dlg';
+    dlgGuia.innerHTML = `<div class="dlg-form">
+  <div class="dlg-head"><h2>Guia de Uso</h2><button type="button" class="dlg-x" aria-label="Fechar">✕</button></div>
+  <div class="dlg-body">${GUIA.map(([t, itens]) => `<details class="box" name="guia">
+    <summary style="cursor:pointer;font-weight:600">${t}</summary>
+    <ul style="padding-left:18px;margin-top:10px;list-style:disc;font-size:.9rem;line-height:1.6">${itens.map(i => `<li>${i}</li>`).join('')}</ul>
+  </details>`).join('')}</div>
+</div>`;
+    document.body.appendChild(dlgGuia);
+
+    btnGuia.onclick = () => { dlgGuia.showModal(); dlgGuia.querySelector('.dlg-body').scrollTop = 0; };
+    dlgGuia.querySelector('.dlg-x').onclick = () => dlgGuia.close();
+
     /* ===== Abas e login ===== */
     $('abas').addEventListener('click', e => {
       const a = e.target.dataset.aba; if (!a) return;
