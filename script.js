@@ -530,7 +530,7 @@ function renderCarrinho() {
     <div><span>Taxa de entrega</span><span>${taxa ? R(taxa) : 'Grátis'}</span></div>
     <div class="total"><span>Total</span><span>${R(sub + taxa)}</span></div>
     <div id="errC" class="erro"></div>
-    <button class="btn btn-whats btn-full" id="enviar" style="margin-top:10px" onclick="finalizar()">Enviar pedido pelo WhatsApp</button>
+    <button class="btn btn-whats btn-full" id="enviar" style="margin-top:10px" onclick="finalizar()">Enviar pedido</button>
     <p style="font-size:.75rem;color:var(--cinza);margin-top:10px">Seus dados são usados apenas para entregar este pedido.</p>
   </div>`;
   $('cTel').addEventListener('input', e => {
@@ -612,7 +612,7 @@ async function finalizar() {
     scrollTo({ top: 0 });
   } catch (e) {
     err.textContent = e.message || 'Erro ao enviar. Tente novamente.';
-    btn.disabled = false; btn.textContent = 'Enviar pedido pelo WhatsApp';
+    btn.disabled = false; btn.textContent = 'Enviar pedido';
   }
 }
 
