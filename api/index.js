@@ -129,7 +129,7 @@ async function criarPedido(body = {}) {
   t += entrega === 'entrega' ? `*🛵 Entrega:* ${c.end}, ${c.bairro}${c.ref ? ' (Ref: ' + c.ref + ')' : ''}\n` : `*🏠 Retirada no local*\n`;
   t += `*Pagamento:* ${pagamento}${troco ? ' (troco p/ R$ ' + troco + ')' : ''}\n\n`;
   t += `Subtotal: ${R(sub)}\nEntrega: ${R(taxa)}\n*TOTAL: ${R(sub + taxa)}*`;
-  return { id: row.id, whats: `https://wa.me/${CFG.whats}?text=${encodeURIComponent(t)}` };
+  return { id: row.id, token: row.token, whats: `https://wa.me/${CFG.whats}?text=${encodeURIComponent(t)}` };
 }
 
 module.exports = async (req, res) => {

@@ -594,10 +594,22 @@ async function finalizar() {
     } else Cliente.apagar();
     rascunho = null;
     Cart.set([]);
+    const local = encodeURIComponent(D.cfg.endereco);
     $('carrinho').innerHTML = `<div class="vazio"><div>💜</div><h2>Pedido #${j.id} registrado!</h2>
-      <p style="color:var(--cinza);margin:8px 0 20px">Se o WhatsApp não abrir, toque abaixo.</p>
-      <a href="${j.whats}" class="btn btn-whats">Abrir WhatsApp</a></div>`;
-    location.href = j.whats;
+      <p style="color:var(--cinza);margin:8px 0 20px">Envie o pedido pelo WhatsApp para confirmar.</p>
+      <div style="display:grid;gap:10px;max-width:360px;margin:0 auto">
+        <a href="${j.whats}" class="btn btn-whats btn-full">Abrir WhatsApp</a>
+        ${j.token ? `<a href="/pedido?t=${encodeURIComponent(j.token)}" class="btn btn-sec btn-full">📦 Acompanhar pedido</a>` : ''}
+      </div></div>
+      ${entrega === 'retirada' ? `<div class="box">
+        <b>📍 Local de retirada</b>
+        <p style="font-size:.875rem;color:var(--cinza);margin:6px 0 10px">${esc(D.cfg.endereco)}</p>
+        <iframe title="Mapa do local de retirada" src="https://www.google.com/maps?q=${local}&output=embed"
+          style="width:100%;height:260px;border:0;border-radius:14px" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${local}" target="_blank" rel="noopener"
+          class="btn btn-sec btn-full" style="margin-top:10px">🧭 Como chegar</a>
+      </div>` : ''}`;
+    scrollTo({ top: 0 });
   } catch (e) {
     err.textContent = e.message || 'Erro ao enviar. Tente novamente.';
     btn.disabled = false; btn.textContent = 'Enviar pedido pelo WhatsApp';
