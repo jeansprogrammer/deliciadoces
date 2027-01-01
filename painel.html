@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 
-<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<head>
+  <script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -18,21 +19,104 @@
   <meta name="theme-color" content="#d6336c">
   <style>
     /* Tela de carregamento (spinner + barra de progresso) */
-    dialog.cg{border:none;border-radius:20px;padding:26px 24px;width:min(320px,calc(100% - 32px));margin:auto;text-align:center;background:#fff;color:#4a1260;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-    dialog.cg[open]{display:grid;gap:12px;justify-items:center;animation:up .2s}
-    dialog.cg::backdrop{background:rgba(40,10,60,.55);backdrop-filter:blur(3px)}
-    dialog.cg b{font-size:1rem;font-weight:600}
-    dialog.cg small{color:#777;min-height:1em}
-    .cg-spin{width:46px;height:46px;border-radius:50%;border:5px solid #f0d6f5;border-top-color:#8e24aa;animation:cgGiro .8s linear infinite}
-    .cg-bar{width:100%;height:8px;border-radius:99px;background:#f0d6f5;overflow:hidden}
-    .cg-bar[hidden]{display:none}
-    .cg-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#d6336c,#8e24aa);transition:width .3s ease}
-    @keyframes cgGiro{to{transform:rotate(360deg)}}
-    @media (prefers-reduced-motion:reduce){.cg-spin{animation-duration:2s!important}}
+    dialog.cg {
+      border: none;
+      border-radius: 20px;
+      padding: 26px 24px;
+      width: min(320px, calc(100% - 32px));
+      margin: auto;
+      text-align: center;
+      background: #fff;
+      color: #4a1260;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .3)
+    }
+
+    dialog.cg[open] {
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+      animation: up .2s
+    }
+
+    dialog.cg::backdrop {
+      background: rgba(40, 10, 60, .55);
+      backdrop-filter: blur(3px)
+    }
+
+    dialog.cg b {
+      font-size: 1rem;
+      font-weight: 600
+    }
+
+    dialog.cg small {
+      color: #777;
+      min-height: 1em
+    }
+
+    .cg-spin {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 5px solid #f0d6f5;
+      border-top-color: #8e24aa;
+      animation: cgGiro .8s linear infinite
+    }
+
+    .cg-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: #f0d6f5;
+      overflow: hidden
+    }
+
+    .cg-bar[hidden] {
+      display: none
+    }
+
+    .cg-bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #d6336c, #8e24aa);
+      transition: width .3s ease
+    }
+
+    @keyframes cgGiro {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .cg-spin {
+        animation-duration: 2s !important
+      }
+    }
+
     /* Campos de data e hora no iPhone */
-    .agrid>div{min-width:0}
-    input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:48px;box-sizing:border-box}
-    input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
+    .agrid>div {
+      min-width: 0
+    }
+
+    input[type=date],
+    input[type=time] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 48px;
+      box-sizing: border-box
+    }
+
+    input::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+      min-height: 1.5em
+    }
   </style>
 </head>
 
@@ -144,7 +228,8 @@
           <div class="topo-ac"><button class="btn" id="novaMsg">+ Nova mensagem</button></div>
         </div>
         <p class="meta" style="font-size:.875rem;margin-bottom:16px">Edite os textos que você envia aos clientes. Use
-          <b>{nome}</b>, <b>{pedido}</b>, <b>{total}</b>, <b>{itens}</b>, <b>{endereco}</b>, <b>{pagamento}</b> e <b>{link}</b>: o
+          <b>{nome}</b>, <b>{pedido}</b>, <b>{total}</b>, <b>{itens}</b>, <b>{endereco}</b>, <b>{pagamento}</b> e
+          <b>{link}</b>: o
           painel troca pelos dados de cada pedido. Para enviar, abra a aba Pedidos e toque em "Enviar mensagem".
         </p>
         <div id="msgErro" class="box" hidden>
@@ -447,12 +532,18 @@
       const { data, error } = await sb.from('categorias').select('*').order('ordem').order('id');
       if (!error) { cats = data; CATS = data.map(c => c.nome); }
     }
+    let catEd = null; // id da categoria em edição
     function renderCatsLista() {
       $('listaC').innerHTML = cats.length ? cats.map(c => {
         const q = produtos.filter(p => p.cat === c.nome).length;
-        return `<div class="prow" style="grid-template-columns:1fr auto">
+        if (c.id == catEd) return `<div class="prow" style="grid-template-columns:1fr auto auto">
+      <input class="inp" id="edC" maxlength="30" value="${esc(c.nome)}" aria-label="Nome da categoria" style="min-width:0">
+      <button type="button" class="btn" data-savec="${c.id}">Salvar</button>
+      <button type="button" class="rm" data-cancelc="1" aria-label="Cancelar">✕</button></div>`;
+        return `<div class="prow" style="grid-template-columns:1fr auto auto">
       <div class="pinfo"><b>${esc(c.nome)}</b><small>${q} produto(s)</small></div>
-      <button class="rm" data-delc="${c.id}">Apagar</button></div>`;
+      <button type="button" class="btn btn-sec" data-editc="${c.id}">Editar</button>
+      <button type="button" class="rm" data-delc="${c.id}">Apagar</button></div>`;
       }).join('') : '<p class="meta">Nenhuma categoria. Crie a primeira abaixo.</p>';
     }
     $('gerCats').onclick = () => { renderCatsLista(); $('dlgC').showModal(); };
@@ -483,6 +574,34 @@
         await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria apagada');
       } finally { carga(false); }
     });
+
+    async function renomearCat(id) {
+      const c = cats.find(x => x.id == id), antigo = c.nome, nome = $('edC').value.trim();
+      if (nome.length < 2) return toast('Informe o nome da categoria');
+      if (nome === antigo) { catEd = null; return renderCatsLista(); }
+      if (cats.some(x => x.id != id && x.nome.toLowerCase() === nome.toLowerCase())) return toast('Essa categoria já existe');
+      carga(true, 'Salvando categoria...');
+      try {
+        const r = await sb.from('categorias').update({ nome }).eq('id', id).select();
+        if (r.error || !r.data.length) return toast('Erro ao renomear categoria');
+        const p = await sb.from('produtos').update({ cat: nome }).eq('cat', antigo);
+        if (p.error) {
+          await sb.from('categorias').update({ nome: antigo }).eq('id', id); // desfaz
+          return toast('Erro ao atualizar os produtos');
+        }
+        produtos.forEach(x => { if (x.cat === antigo) x.cat = nome; });
+        catEd = null;
+        await carregarCats(); renderCatsLista(); renderProdutos(); toast('Categoria renomeada ✅');
+      } finally { carga(false); }
+    }
+    $('listaC').addEventListener('click', e => {
+      const { editc, savec, cancelc } = e.target.dataset;
+      if (editc) { catEd = editc; renderCatsLista(); $('edC').focus(); }
+      if (cancelc) { catEd = null; renderCatsLista(); }
+      if (savec) renomearCat(savec);
+    });
+    $('listaC').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'edC') renomearCat(catEd); });
+    $('dlgC').addEventListener('close', () => { catEd = null; });
 
     /* ===== PRODUTOS ===== */
     let produtos = [], ed = null, buscaP = '', prodCarregados = false;
@@ -868,6 +987,65 @@
       if (tel.length < 10) return toast('Telefone do cliente inválido');
       if (!tel.startsWith('55') || tel.length < 12) tel = '55' + tel;
       window.open(`https://wa.me/${tel}?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+    };
+
+    /* ===== DUPLICAR PRODUTO ===== */
+    const btnDup = document.createElement('button');
+    btnDup.type = 'button';
+    btnDup.className = 'btn btn-sec';
+    btnDup.textContent = '📄 Duplicar';
+    $('excluir').after(btnDup);
+
+    // só aparece ao editar um produto já salvo
+    new MutationObserver(() => { btnDup.hidden = !ed?.id; })
+      .observe($('dlg'), { attributes: true, attributeFilter: ['open'] });
+
+    const dlgDup = document.createElement('dialog');
+    dlgDup.className = 'dlg';
+    dlgDup.style.width = 'min(420px, calc(100% - 32px))';
+    dlgDup.innerHTML = `<form style="padding:24px">
+  <h2 style="font-size:1.25rem">Duplicar produto</h2>
+  <label class="campo" for="dupNome">Nome do novo produto</label>
+  <input class="inp" id="dupNome" required autocomplete="off">
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+    <button type="button" class="btn btn-sec" id="dupNao">Cancelar</button>
+    <button type="submit" class="btn" id="dupSim">Duplicar</button>
+  </div>
+</form>`;
+    document.body.appendChild(dlgDup);
+
+    btnDup.onclick = () => {
+      $('dupNome').value = `${ed.nome} (cópia)`;
+      dlgDup.showModal();
+      $('dupNome').select();
+    };
+    $('dupNao').onclick = () => dlgDup.close();
+
+    dlgDup.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const nome = $('dupNome').value.trim();
+      if (nome.length < 2) return toast('Informe o nome do produto');
+      if (produtos.some(p => p.nome.toLowerCase() === nome.toLowerCase())) return toast('Já existe um produto com esse nome');
+
+      const b = $('dupSim');
+      b.disabled = true; b.textContent = 'Duplicando...';
+      try {
+        const orig = await sb.from('produtos').select('*').eq('id', ed.id).single();
+        if (orig.error) throw orig.error;
+        const { id, created_at, ...dados } = orig.data;
+        const novo = await sb.from('produtos').insert({ ...dados, nome }).select().single();
+        if (novo.error) throw novo.error;
+        produtos.push(novo.data);
+        dlgDup.close();
+        $('dlg').close();
+        renderProdutos();
+        toast('Produto duplicado ✅');
+      } catch (err) {
+        console.error(err);
+        toast('Erro ao duplicar o produto');
+      } finally {
+        b.disabled = false; b.textContent = 'Duplicar';
+      }
     };
 
     /* ===== Abas e login ===== */
