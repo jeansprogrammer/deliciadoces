@@ -128,7 +128,7 @@
       const apl = el('apl'), ativo = entrando && c.p > 0 && c.p < 1;
       if (ativo) {
         const x = 40 + 220 * e, y = (c.id === 'r0' ? 148 : 116) + arco(x);
-        apl.setAttribute('transform', `translate(${x} ${y}) rotate(-28) translate(-101 -19)`);
+        apl.setAttribute('transform', `translate(${x} ${y}) rotate(-28)`);
         apl.querySelector('.cor').style.fill = c.cor;
         apl.setAttribute('opacity', Math.min(1, c.p * 8, (1 - c.p) * 8));
         apl.dataset.de = c.id;
